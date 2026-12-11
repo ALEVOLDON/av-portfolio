@@ -1,80 +1,82 @@
-# Справочник патчей Max 9 (`patches/`)
+> **English** | [Русский](./PATCHES.ru.md)
 
-Все 15 файлов `.maxpat` в папке `patches/` предназначены для открытия в **Cycling '74 Max 9** (`File → Open...`).
+# Max 9 Patches Reference (`patches/`)
+
+All 15 `.maxpat` files in `patches/` are designed for **Cycling '74 Max 9** (`File → Open...`).
 
 ---
 
-## Общие требования
+## Requirements
 
-- **Cycling '74 Max 9** (GL3 движок, поддержка `jit.geom.*` и `jit.gl.pbr`).
-- Встроенный пакет **Jitter Tools** (входит в Max 9; требуется для патчей с `jit.fx.*` и `bloom-hq`).
-- Для патчей со звуком включите аудио-движок через `ezdac~` или главный `toggle` внутри патча.
+- **Cycling '74 Max 9** (GL3 engine, `jit.geom.*` and `jit.gl.pbr` support).
+- Built-in **Jitter Tools** package (bundled with Max 9; required for patches using `jit.fx.*` and `bloom-hq`).
+- For audio-reactive patches, enable DSP via `ezdac~` or the main `toggle` inside the patch.
 
 ---
 
 ## 1. Geometry & Sculptures
 
 ### `cyber_crystal.maxpat`, `neon_torus.maxpat`, `liquid_gold.maxpat`, `glitch_monolith.maxpat`
-- **Источник**: семейство `jitter-geom-av` (четыре настроенных пресета одного аудио-визуального конвейера).
-- **Объекты**: `jit.geom.shape`, `jit.geom.waves`, `jit.geom.twist`, `jit.geom.dimples`, `jit.geom.tomesh`, `saw~`, `cycle~`, `lores~`, `tapin~`/`tapout~`.
-- **Особенность**: поддерживают внешнее OSC-управление и переключение форм/материалов.
+- **Source**: `jitter-geom-av` family (four tuned presets of a single audio-visual pipeline).
+- **Objects**: `jit.geom.shape`, `jit.geom.waves`, `jit.geom.twist`, `jit.geom.dimples`, `jit.geom.tomesh`, `saw~`, `cycle~`, `lores~`, `tapin~`/`tapout~`.
+- **Notes**: supports external OSC control and live shape/material switching.
 
 ### `obsidian_torus_v2.maxpat`
-- **Источник**: `obsidian-torus` (итерация v2).
-- **Объекты**: `jit.geom.shape`, `jit.geom.dimples`, `jit.geom.twist`, `jit.geom.distribute`, `jit.geom.topoints` + MSP-синтез.
-- **Описание**: тёмный тор с внутренним икосаэдром и распределёнными кристаллическими элементами.
+- **Source**: `obsidian-torus` (v2 iteration).
+- **Objects**: `jit.geom.shape`, `jit.geom.dimples`, `jit.geom.twist`, `jit.geom.distribute`, `jit.geom.topoints` + MSP synth.
+- **Description**: dark glossy torus with an inner icosahedron and distributed crystalline elements.
 
 ### `organic_matter.maxpat`
-- **Источник**: `organic-matter`.
-- **Объекты**: `jit.gen`, `jit.gl.pbr`, трёхточечное неоновое освещение (Electric Cyan / Deep Violet / Magenta).
-- **Описание**: автономная 3D-сцена без внешних зависимостей. При загрузке `loadbang` сбрасывает параметры и запускает рендер в окне `organic_world` (`1280×720`, FSAA).
+- **Source**: `organic-matter`.
+- **Objects**: `jit.gen`, `jit.gl.pbr`, 3-point neon lighting (Electric Cyan / Deep Violet / Magenta).
+- **Description**: standalone 3D scene with zero external dependencies. On load, `loadbang` resets parameters and opens the `organic_world` render window (`1280×720`, FSAA).
 
 ### `jitter_kinetic_av.maxpat`
-- **Источник**: `jitter-kinetic-av`.
-- **Объекты**: `jit.geom.shape` (icosphere), `jit.geom.waves`, `jit.geom.twist`, `jit.geom.tomesh`, `jit.expr`, `jit.gl.gridshape`, `jit.gl.environment` + MSP.
-- **Описание**: гибридная сцена, объединяющая half-edge геометрию и кинетический массив кубов.
+- **Source**: `jitter-kinetic-av`.
+- **Objects**: `jit.geom.shape` (icosphere), `jit.geom.waves`, `jit.geom.twist`, `jit.geom.tomesh`, `jit.expr`, `jit.gl.gridshape`, `jit.gl.environment` + MSP.
+- **Description**: hybrid kinetic system uniting half-edge geometry with an orbital cube array.
 
 ---
 
 ## 2. 3D Swarms
 
 ### `jitter_swarm_01_fixed.maxpat`
-- **Источник**: `jitter-swarm-01` (исправленная версия `_fixed`).
-- **Объекты**: `jit.bfg` (`noise.simplex` 20×20), `jit.expr`, `jit.gl.multiple`, PBR/IBL освещение + MSP (`cycle~`, `saw~`, `svf~`, `lores~`).
+- **Source**: `jitter-swarm-01` (fixed revision).
+- **Objects**: `jit.bfg` (`noise.simplex` 20×20), `jit.expr`, `jit.gl.multiple`, PBR/IBL lighting + MSP (`cycle~`, `saw~`, `svf~`, `lores~`).
 
 ### `jitter_swarm_02_pro.maxpat`
-- **Источник**: `jitter-swarm-02-pro`.
-- **Объекты**: многоисточниковое неоновое освещение (`directional` + 2 `point`), `jit.expr`, `jit.gl.environment`, `jit.gl.gridshape` + MSP (`sig~`, `svf~`, `lores~`).
+- **Source**: `jitter-swarm-02-pro`.
+- **Objects**: multi-source neon lighting (`directional` + dual `point` lights), `jit.expr`, `jit.gl.environment`, `jit.gl.gridshape` + MSP (`sig~`, `svf~`, `lores~`).
 
 ### `jitter_swarm_03_ultimate.maxpat`
-- **Источник**: `jitter-swarm-03-ultimate`.
-- **Объекты**: 3D-рой (`jit.expr`, `jit.gl.gridshape`) + half-edge ядро (`jit.geom.shape`, `jit.geom.waves`, `jit.geom.tomesh`) + GPU-эффекты (`jit.fx.camera`, `jit.fx.cf.tiltshift`, `jit.fx.wake`) + MSP с `tanh~` сатурацией.
+- **Source**: `jitter-swarm-03-ultimate`.
+- **Objects**: 3D swarm (`jit.expr`, `jit.gl.gridshape`) + half-edge core (`jit.geom.shape`, `jit.geom.waves`, `jit.geom.tomesh`) + GPU FX (`jit.fx.camera`, `jit.fx.cf.tiltshift`, `jit.fx.wake`) + MSP with `tanh~` saturation.
 
 ### `jitter_swarm_pure.maxpat`
-- **Источник**: `jitter-swarm-pure`.
-- **Объекты**: облегчённая версия 3D-роя `16×16` (`jit.bfg` `noise.simplex`, `jit.expr`, `jit.gl.gridshape`, `jit.gl.environment`) + MSP (`tri~`, `saw~`, `cycle~`, `svf~`, `tanh~`).
+- **Source**: `jitter-swarm-pure`.
+- **Objects**: lightweight `16×16` 3D swarm (`jit.bfg` `noise.simplex`, `jit.expr`, `jit.gl.gridshape`, `jit.gl.environment`) + MSP (`tri~`, `saw~`, `cycle~`, `svf~`, `tanh~`).
 
 ---
 
 ## 3. Particles & Point Clouds
 
 ### `jitter_pointcloud_02.maxpat`
-- **Источник**: `jitter-pointcloud-02`.
-- **Объекты**: `jit.geom.shape` (torus) → `jit.geom.waves` → `jit.geom.twist` → `jit.geom.distribute @count 6000` → `jit.geom.topoints` → `jit.gl.mesh @draw_mode points` + MSP.
+- **Source**: `jitter-pointcloud-02`.
+- **Objects**: `jit.geom.shape` (torus) → `jit.geom.waves` → `jit.geom.twist` → `jit.geom.distribute @count 6000` → `jit.geom.topoints` → `jit.gl.mesh @draw_mode points` + MSP.
 
 ### `particle_field.maxpat`
-- **Источник**: `particle-field`.
-- **Объекты**: двойная буферизация `jit.matrix` + `jit.gen` `codebox`, 3 орбитальных 3D-аттрактора, `jit.gl.multiple` (1000–5000 сфер), `jit.fx.wake`, `jit.gl.pass @fxname bloom-hq`.
-- **Управление в Max**: количество частиц (`1000`–`5000`), скорость `dt`, притяжение/отталкивание, турбулентность, длина следов, выбор палитры (`Neon Triad`, `Electric Cyan`, `Magenta-Violet Pulse`), `FX Bypass`.
+- **Source**: `particle-field`.
+- **Objects**: double-buffered `jit.matrix` + `jit.gen` `codebox`, 3 orbital 3D attractors, `jit.gl.multiple` (1,000–5,000 spheres), `jit.fx.wake`, `jit.gl.pass @fxname bloom-hq`.
+- **Controls in Max**: particle count (`1000`–`5000`), integration speed `dt`, attraction/repulsion, turbulence, trail length, color palette (`Neon Triad`, `Electric Cyan`, `Magenta-Violet Pulse`), and `FX Bypass`.
 
 ---
 
 ## 4. Terrain & Video Synth
 
 ### `jitter_terrain_04.maxpat`
-- **Источник**: `jitter-terrain-04`.
-- **Объекты**: `jit.bfg` (`48×48` `noise.simplex`) → `jit.expr` → `jit.gl.mesh @draw_mode quad_grid @poly_mode 1 1` → `jit.gl.node @capture 1` → `jit.fx.crt` + `jit.fx.pixelsorting` + MSP.
+- **Source**: `jitter-terrain-04`.
+- **Objects**: `jit.bfg` (`48×48` `noise.simplex`) → `jit.expr` → `jit.gl.mesh @draw_mode quad_grid @poly_mode 1 1` → `jit.gl.node @capture 1` → `jit.fx.crt` + `jit.fx.pixelsorting` + MSP.
 
 ### `jitter_vsynth_03.maxpat`
-- **Источник**: `jitter-vsynth-03`.
-- **Объекты**: GPU-видеосинтезатор на `jit.gl.bfg` (`distorted.simplex`), `jit.time`, цепочка эффектов `jit.fx.ameba` → `jit.fx.sobel` → `jit.fx.wake` → `jit.fx.hue`, постобработка `jit.gl.pass` (`bloom-hq`), вывод на `jit.gl.videoplane` + MSP.
+- **Source**: `jitter-vsynth-03`.
+- **Objects**: all-GPU video synthesizer using `jit.gl.bfg` (`distorted.simplex`), `jit.time`, FX chain `jit.fx.ameba` → `jit.fx.sobel` → `jit.fx.wake` → `jit.fx.hue`, `jit.gl.pass` (`bloom-hq`), `jit.gl.videoplane` + MSP.

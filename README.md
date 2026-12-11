@@ -1,48 +1,51 @@
+> **English** | [Русский](./README.ru.md)
+
 # AV // LAB — Interactive Audio-Visual Portfolio
 
-Интерактивное аудио-визуальное веб-портфолио для патчей **Cycling '74 Max 9 / Jitter**, перенесённое в браузер на **Three.js (WebGL)** и **Web Audio API**.
+An interactive audio-visual web portfolio for **Cycling '74 Max 9 / Jitter** patches, adapted for the browser with **Three.js (WebGL)** and the **Web Audio API**.
 
-Проект работает полностью на клиенте без сборки и бэкенда: на главной сцене в реальном времени рендерятся процедурные 3D-скульптуры, рои кубов, облака точек, системы частиц, wireframe-ландшафты и GPU-видеосинтезатор, синхронизированные с генеративным синтезатором.
-
----
-
-## Возможности
-
-- **Интерактивная WebGL-сцена (8 режимов рендеринга, 16 пресетов)** — от half-edge геометрии (`icosphere`, `torus`, `cube`, `sphere`) до инстансированных 3D-роев, 6000 точек, 3 орбитальных аттракторов и GLSL-шейдера видеосинтеза.
-- **Генеративный синтезатор на Web Audio API** — шаговый секвенсор (D-minor / Dorian), 2-op FM Pluck со стерео ping-pong delay, Sub-Bass и атмосферный дрон-пэд с LFO-фильтром.
-- **Аудио-реактивность в реальном времени** — два `AnalyserNode` (Sub и FM) со сглаживанием управляют амплитудой волн, деформацией, свечением и масштабом, плюс мини-спектроанализатор.
-- **Живая панель управления (`LIVE CONTROLS`)** — выбор любой из 16 сцен, быстрые пресеты и слайдеры (`Wave Freq`, `Twist`, `Dimples`, `Roughness`, `Tempo`, `Wireframe Shell`).
-- **Каталог из 15 проектов с фильтрацией** — фильтрация по категориям (`Geometry & Sculptures`, `3D Swarms`, `Particles & Clouds`, `Terrain & Video Synth`) и скачивание исходных `.maxpat` файлов для Max 9.
+The site runs 100% client-side with zero build step or backend: the hero stage renders procedural 3D sculptures, instanced cube swarms, point clouds, attractor particle systems, wireframe terrains, and a GPU shader video synthesizer in real time, synced to a generative synthesizer.
 
 ---
 
-## Быстрый старт
+## Features
 
-Поскольку проект использует ES-модули (`<script type="module">`) и `importmap`, открывайте его через локальный HTTP-сервер (не через `file://`).
+- **Bilingual UI (RU / EN)** — instant language switcher in the top bar with `localStorage` persistence.
+- **Interactive WebGL Stage (8 render modes, 16 presets)** — half-edge geometry (`icosphere`, `torus`, `cube`, `sphere`), instanced 3D cube swarms, 6,000-point torus clouds, 3-attractor particle systems, wireframe terrains, and a custom GLSL video synth.
+- **Generative Web Audio Synthesizer** — D-minor/Dorian step sequencer, 2-op FM Pluck with stereo ping-pong delay, Sub-Bass pulse, and an atmospheric detuned saw drone pad with an LFO low-pass filter.
+- **Real-Time Audio Reactivity** — dual smoothed `AnalyserNode` meters (Sub and FM) drive wave amplitude, deformation, glow, and scale, paired with a live spectrum bar.
+- **Live Control Dock (`LIVE CONTROLS`)** — dropdown selector for all 16 scenes, quick presets, and live sliders (`Wave Freq`, `Twist`, `Dimples`, `Roughness`, `Tempo`, `Wireframe Shell`).
+- **15-Project Showcase with Filtering** — category tabs (`Geometry & Sculptures`, `3D Swarms`, `Particles & Clouds`, `Terrain & Video Synth`) and direct `.maxpat` downloads for Max 9.
 
-### Вариант 1: Python (рекомендуется)
+---
+
+## Quick Start
+
+Because the app uses native ES modules (`<script type="module">`) and an `importmap`, serve it over HTTP rather than opening `index.html` via `file://`.
+
+### Option 1: Python (recommended)
 
 ```bash
 python -m http.server 8080
 ```
 
-Откройте в браузере: `http://localhost:8080`
+Open `http://localhost:8080` in your browser.
 
-### Вариант 2: Node.js
+### Option 2: Node.js
 
 ```bash
 npx serve .
 ```
 
-### Вариант 3: VS Code
+### Option 3: VS Code
 
-Установите расширение **Live Server** и нажмите **Go Live** на `index.html`.
+Install the **Live Server** extension and click **Go Live** on `index.html`.
 
 ---
 
-## Каталог проектов (15 патчей)
+## Project Catalog (15 Patches)
 
-| Проект | Категория | WebGL-режим | Исходник Max 9 |
+| Project | Category | WebGL Mode | Max 9 Source |
 | :--- | :--- | :--- | :--- |
 | **Cyber Crystal Sculpture** | Geometry & Sculptures | `mesh` (`icosphere`) | `patches/cyber_crystal.maxpat` |
 | **Neon Torus Resonance** | Geometry & Sculptures | `mesh` (`torus`) | `patches/neon_torus.maxpat` |
@@ -53,44 +56,49 @@ npx serve .
 | **Jitter Kinetic AV** | Geometry & Sculptures | `kinetic` | `patches/jitter_kinetic_av.maxpat` |
 | **Jitter Swarm 01** | 3D Swarms | `swarm` (`16×16`) | `patches/jitter_swarm_01_fixed.maxpat` |
 | **Jitter Swarm 02 Pro** | 3D Swarms | `swarm` (`18×18`) | `patches/jitter_swarm_02_pro.maxpat` |
-| **Jitter Swarm 03 Ultimate** | 3D Swarms | `swarm` + ядро | `patches/jitter_swarm_03_ultimate.maxpat` |
+| **Jitter Swarm 03 Ultimate** | 3D Swarms | `swarm` + core | `patches/jitter_swarm_03_ultimate.maxpat` |
 | **Jitter Swarm Pure** | 3D Swarms | `swarm` (`14×14`) | `patches/jitter_swarm_pure.maxpat` |
-| **Jitter Pointcloud 02** | Particles & Clouds | `pointcloud` (6000 pts) | `patches/jitter_pointcloud_02.maxpat` |
+| **Jitter Pointcloud 02** | Particles & Clouds | `pointcloud` (6,000 pts) | `patches/jitter_pointcloud_02.maxpat` |
 | **Particle Field** | Particles & Clouds | `particles` (3 attractors) | `patches/particle_field.maxpat` |
 | **Jitter Terrain 04** | Terrain & Video Synth | `terrain` (46×46 grid) | `patches/jitter_terrain_04.maxpat` |
 | **Jitter VSynth 03** | Terrain & Video Synth | `vsynth` (GLSL shader) | `patches/jitter_vsynth_03.maxpat` |
 
-Дополнительный пресет на сцене: **Zen Porcelain** (`mesh` / `icosahedron`).
+Additional stage preset: **Zen Porcelain** (`mesh` / `icosahedron`).
 
 ---
 
-## Структура проекта
+## Project Structure
 
 ```text
 av-portfolio/
-├── index.html            # Главная страница: Hero 3D-сцена, Control Dock, каталог проектов, Pipeline
-├── styles.css            # Тёмная glassmorphism-тема, адаптивная сетка карточек и фильтры
-├── app.js                # Инициализация движков, цикл рендера, UI-события, фильтры, спектроанализатор
-├── visual-engine.js      # Three.js движок: 8 режимов рендеринга и 16 пресетов
-├── audio-engine.js       # Web Audio API: FM Pluck, Sub-Bass, Drone Pad, Stereo Delay, AnalyserNode
-├── patches/              # 15 исходных патчей Max 9 (.maxpat) для скачивания
+├── index.html             # Main page: Hero 3D stage, Control Dock, project grid, Pipeline
+├── styles.css             # Dark glassmorphism theme, responsive card grid, filters, lang switcher
+├── app.js                 # Engine wiring, render loop, UI events, i18n, filters, spectrum bar
+├── i18n.js                # Bilingual (RU / EN) translation dictionary
+├── visual-engine.js       # Three.js engine: 8 render modes and 16 presets
+├── audio-engine.js        # Web Audio API: FM Pluck, Sub-Bass, Drone Pad, Stereo Delay, AnalyserNode
+├── patches/               # 15 downloadable Max 9 (.maxpat) patches
+├── README.md              # Project overview (EN)
+├── README.ru.md           # Project overview (RU)
 └── docs/
-    ├── ARCHITECTURE.md   # Архитектура Max 9 → Web, описание режимов рендера и гайд по добавлению проектов
-    └── PATCHES.md        # Подробный справочник по всем 15 .maxpat патчам и их запуску в Max 9
+    ├── ARCHITECTURE.md    # Max 9 → Web architecture & extension guide (EN)
+    ├── ARCHITECTURE.ru.md # Max 9 → Web architecture & extension guide (RU)
+    ├── PATCHES.md         # Detailed Max 9 patch catalog (EN)
+    └── PATCHES.ru.md      # Detailed Max 9 patch catalog (RU)
 ```
 
 ---
 
-## Деплой
+## Deployment
 
-Проект полностью статический — не требует `npm run build` и серверной части:
+This is a pure static site with no build step:
 
 - **GitHub Pages**: `Settings → Pages → Deploy from branch (main / root)`.
-- **Vercel / Netlify**: подключите репозиторий или перетащите папку проекта в панель деплоя (Build Command: пусто, Output Directory: `.`).
+- **Vercel / Netlify**: connect the repository or drag-and-drop the folder (Build Command: empty, Output Directory: `.`).
 
 ---
 
-## Подробная документация
+## Documentation
 
-- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — архитектура визуального и аудио движков, соответствие объектов Max 9 и веб-реализации, инструкция по добавлению новых сцен.
-- [docs/PATCHES.md](./docs/PATCHES.md) — описание всех 15 патчей Max 9, используемые объекты Jitter/MSP и требования для запуска.
+- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) ([Русский](./docs/ARCHITECTURE.ru.md)) — visual and audio engine internals, Max 9 → Web mapping, and how to add new scenes.
+- [docs/PATCHES.md](./docs/PATCHES.md) ([Русский](./docs/PATCHES.ru.md)) — full reference for all 15 `.maxpat` files, Max 9 requirements, and Jitter/MSP objects used.
