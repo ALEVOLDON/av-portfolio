@@ -12,6 +12,7 @@ const visual = new JitterWebVisualEngine(canvas);
 // UI elements
 const audioToggleBtn = document.getElementById("audioToggleBtn");
 const audioBadge = document.getElementById("audioBadge");
+const brandLed = document.getElementById("brandLed");
 const fpsBadge = document.getElementById("fpsBadge");
 const dockCollapseBtn = document.getElementById("dockCollapseBtn");
 const dockBody = document.getElementById("dockBody");
@@ -80,6 +81,7 @@ function updateAudioLabels() {
     ? dict.btnAudioStop
     : dict.btnAudioStart;
   audioBadge.textContent = audio.running ? dict.audioOn : dict.audioOff;
+  if (brandLed) brandLed.classList.toggle("active", audio.running);
 }
 
 function applyLanguage(lang) {
@@ -208,27 +210,49 @@ chkWireframe.addEventListener("change", () => {
   visual.params.wireframe = chkWireframe.checked;
 });
 
-// Mini spectrum renderer
-function drawSpectrum(spec) {
+// Hardware oscilloscope renderer (Max scope~ aesthetic)
+function drawScope(waveform, spec) {
   const w = specCanvas.width;
   const h = specCanvas.height;
+  const mid = h * 0.5;
   specCtx.clearRect(0, 0, w, h);
 
-  const bars = 28;
-  const gap = 3;
-  const barW = (w - gap * (bars + 1)) / bars;
+  // Subtle center reference hairline & ticks
+  specCtx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+  specCtx.lineWidth = 1;
+  specCtx.beginPath();
+  specCtx.moveTo(0, mid);
+  specCtx.lineTo(w, mid);
+  for (let x = 22; x < w; x += 44) {
+    specCtx.moveTo(x, mid - 3);
+    specCtx.lineTo(x, mid + 3);
+  }
+  specCtx.stroke();
 
+  // Faint 1px monochrome spectrum ticks in background
+  const bars = 32;
+  const step = w / bars;
+  specCtx.fillStyle = "rgba(255, 255, 255, 0.14)";
   for (let i = 0; i < bars; i++) {
     const v = (spec[i] || 0) / 255;
-    const bh = Math.max(3, v * (h - 10));
-    const x = gap + i * (barW + gap);
-    const y = h - bh - 5;
-    const grad = specCtx.createLinearGradient(0, y, 0, h);
-    grad.addColorStop(0, "#38bdf8");
-    grad.addColorStop(1, "#c084fc");
-    specCtx.fillStyle = grad;
-    specCtx.fillRect(x, y, barW, bh);
+    if (v > 0.02) {
+      const bh = v * (h - 4);
+      specCtx.fillRect(Math.floor(i * step) + 2, h - bh, 1, bh);
+    }
   }
+
+  // Crisp 1px live oscilloscope trace
+  specCtx.strokeStyle = audio.running ? "rgba(244, 244, 245, 0.92)" : "rgba(244, 244, 245, 0.28)";
+  specCtx.lineWidth = 1.2;
+  specCtx.beginPath();
+  const len = waveform ? waveform.length : 0;
+  for (let i = 0; i < len; i++) {
+    const x = (i / (len - 1)) * w;
+    const y = mid + waveform[i] * (mid - 3) * 1.65;
+    if (i === 0) specCtx.moveTo(x, y);
+    else specCtx.lineTo(x, y);
+  }
+  specCtx.stroke();
 }
 
 // Main render loop
@@ -251,7 +275,7 @@ function animate(now) {
 
   const levels = audio.getLevels(dt);
   visual.update(dt, levels);
-  drawSpectrum(levels.spectrum);
+  drawScope(levels.waveform, levels.spectrum);
 }
 
 applyLanguage(currentLang);

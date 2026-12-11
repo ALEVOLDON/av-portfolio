@@ -6,7 +6,7 @@
   <title>AV LAB — Interactive Audio-Visual Portfolio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -18,10 +18,10 @@
   </script>
 </head>
 <body>
-  <!-- Top Navigation -->
+  <!-- Top Architectural Rail -->
   <header class="topbar">
     <div class="brand">
-      <span class="brand-dot"></span>
+      <span class="brand-led" id="brandLed"></span>
       <span>AV // LAB</span>
     </div>
     <nav class="nav">
@@ -45,135 +45,157 @@
 
     <!-- Overlay Header -->
     <div class="hero-copy">
-      <p class="eyebrow" data-i18n="heroEyebrow">REAL-TIME PROCEDURAL 3D + GENERATIVE SYNTHESIS</p>
-      <h1 data-i18n-html="heroTitle">Jitter Geometry<br /><span class="gradient-text">в браузере</span></h1>
+      <p class="eyebrow" data-i18n="heroEyebrow">CYCLING '74 MAX 9 / WEBGL + WEB AUDIO</p>
+      <h1 data-i18n-html="heroTitle">Jitter Geometry<br /><span class="title-muted">в браузере</span></h1>
       <p class="subtitle" data-i18n="heroSubtitle">
         Интерактивная веб-версия патчей из Max 9: процедурная деформация меша (Waves + Twist + Dimples), 3D-рои, частицы и GPU-видеосинтезатор работают в реальном времени на Three.js и Web Audio API.
       </p>
       <div class="hero-actions">
-        <button id="audioToggleBtn" class="btn btn-primary">
+        <button id="audioToggleBtn" class="btn btn-primary" type="button">
           <span class="btn-icon">▶</span>
-          <span class="btn-label" data-i18n="btnAudioStart">Включить звук и реактив</span>
+          <span class="btn-label" data-i18n="btnAudioStart">Включить звук</span>
         </button>
-        <a href="#projects" class="btn btn-ghost" data-i18n="btnExplore">Смотреть проекты ↓</a>
+        <a href="#projects" class="btn btn-ghost" data-i18n="btnExplore">Архив проектов ↓</a>
       </div>
     </div>
 
-    <!-- Live Spectrum Mini-Bar -->
-    <div class="spectrum-wrap">
-      <canvas id="spectrumCanvas" width="220" height="44"></canvas>
-      <div class="hint-orbit" data-i18n="orbitHint">🖱 Тяни мышью для вращения · Колёсико — зум</div>
+    <!-- Bottom Transport & Oscilloscope Strip -->
+    <div class="transport-bar">
+      <div class="scope-block">
+        <span class="scope-tag">SCOPE~</span>
+        <canvas id="spectrumCanvas" width="220" height="28"></canvas>
+      </div>
+      <span class="transport-divider"></span>
+      <div class="hint-orbit" data-i18n="orbitHint">DRAG: ВРАЩЕНИЕ · SCROLL: ЗУМ</div>
     </div>
 
-    <!-- Floating Glass Control Panel -->
+    <!-- Hardware Inspector Rack -->
     <aside class="control-dock">
       <div class="dock-header">
-        <span data-i18n="dockTitle">LIVE CONTROLS</span>
-        <button id="dockCollapseBtn" class="icon-btn" title="Свернуть/развернуть">−</button>
+        <span data-i18n="dockTitle">INSPECTOR</span>
+        <button id="dockCollapseBtn" class="icon-btn" type="button" title="Свернуть/развернуть">−</button>
       </div>
       <div class="dock-body" id="dockBody">
-        <div class="section-label" data-i18n="dockActiveScene">Активная сцена (16 патчей)</div>
-        <select id="sceneSelect" class="scene-select" aria-label="Выбор 3D-сцены">
-          <optgroup label="Geometry &amp; Sculptures" data-i18n-label="optGroupGeometry">
-            <option value="cyber_crystal" selected>Cyber Crystal Sculpture</option>
-            <option value="neon_torus">Neon Torus Resonance</option>
-            <option value="liquid_gold">Liquid Gold Monograph</option>
-            <option value="glitch_monolith">Glitch Monolith</option>
-            <option value="zen_porcelain">Zen Porcelain</option>
-            <option value="obsidian_torus">Obsidian Torus (v2)</option>
-            <option value="organic_matter">Organic Matter (jit.gen)</option>
-            <option value="jitter_kinetic_av">Jitter Kinetic AV</option>
-          </optgroup>
-          <optgroup label="3D Swarms" data-i18n-label="optGroupSwarm">
-            <option value="jitter_swarm_01">Jitter Swarm 01</option>
-            <option value="jitter_swarm_02_pro">Jitter Swarm 02 Pro</option>
-            <option value="jitter_swarm_03_ultimate">Jitter Swarm 03 Ultimate</option>
-            <option value="jitter_swarm_pure">Jitter Swarm Pure</option>
-          </optgroup>
-          <optgroup label="Particles &amp; Point Clouds" data-i18n-label="optGroupParticles">
-            <option value="jitter_pointcloud_02">Jitter Pointcloud 02 (6000 pts)</option>
-            <option value="particle_field">Particle Field (3 Attractors)</option>
-          </optgroup>
-          <optgroup label="Terrain &amp; GPU Video Synth" data-i18n-label="optGroupVideo">
-            <option value="jitter_terrain_04">Jitter Terrain 04 (Wireframe + CRT)</option>
-            <option value="jitter_vsynth_03">Jitter VSynth 03 (GPU Shader)</option>
-          </optgroup>
-        </select>
+        <div class="dock-section">
+          <div class="section-label" data-i18n="dockActiveScene">Активная сцена (16 патчей)</div>
+          <select id="sceneSelect" class="scene-select" aria-label="Выбор 3D-сцены">
+            <optgroup label="Geometry &amp; Sculptures" data-i18n-label="optGroupGeometry">
+              <option value="cyber_crystal" selected>01 · Cyber Crystal Sculpture</option>
+              <option value="neon_torus">02 · Neon Torus Resonance</option>
+              <option value="liquid_gold">03 · Liquid Gold Monograph</option>
+              <option value="glitch_monolith">04 · Glitch Monolith</option>
+              <option value="zen_porcelain">00 · Zen Porcelain</option>
+              <option value="obsidian_torus">05 · Obsidian Torus v2</option>
+              <option value="organic_matter">06 · Organic Matter (jit.gen)</option>
+              <option value="jitter_kinetic_av">07 · Jitter Kinetic AV</option>
+            </optgroup>
+            <optgroup label="3D Swarms" data-i18n-label="optGroupSwarm">
+              <option value="jitter_swarm_01">08 · Jitter Swarm 01</option>
+              <option value="jitter_swarm_02_pro">09 · Jitter Swarm 02 Pro</option>
+              <option value="jitter_swarm_03_ultimate">10 · Jitter Swarm 03 Ultimate</option>
+              <option value="jitter_swarm_pure">11 · Jitter Swarm Pure</option>
+            </optgroup>
+            <optgroup label="Particles &amp; Point Clouds" data-i18n-label="optGroupParticles">
+              <option value="jitter_pointcloud_02">12 · Jitter Pointcloud 02</option>
+              <option value="particle_field">13 · Particle Field</option>
+            </optgroup>
+            <optgroup label="Terrain &amp; GPU Video Synth" data-i18n-label="optGroupVideo">
+              <option value="jitter_terrain_04">14 · Jitter Terrain 04</option>
+              <option value="jitter_vsynth_03">15 · Jitter VSynth 03</option>
+            </optgroup>
+          </select>
 
-        <div class="preset-grid" id="presetGrid">
-          <button class="preset-btn active" data-preset="cyber_crystal">Cyber Crystal</button>
-          <button class="preset-btn" data-preset="jitter_swarm_03_ultimate">Swarm 03</button>
-          <button class="preset-btn" data-preset="particle_field">Particle Field</button>
-          <button class="preset-btn" data-preset="jitter_vsynth_03">VSynth 03</button>
-        </div>
-
-        <div class="section-label" data-i18n="dockMelody">Мелодия / синтезатор</div>
-        <select id="trackSelect" class="scene-select" aria-label="Выбор мелодии">
-          <option value="crystal_fm" data-i18n="trackCrystalFm" selected>Crystal FM (D Dorian)</option>
-          <option value="kinetic_arp" data-i18n="trackKineticArp">Kinetic Synthwave (C Minor)</option>
-          <option value="obsidian_dub" data-i18n="trackObsidianDub">Obsidian Deep Dub (F Minor)</option>
-          <option value="liquid_ambient" data-i18n="trackLiquidAmbient">Liquid Ambient Drone (A Minor)</option>
-          <option value="cosmic_particles" data-i18n="trackCosmicParticles">Cosmic Attractors (E Lydian)</option>
-          <option value="cyber_glitch" data-i18n="trackCyberGlitch">Cyber Terrain / Glitch (D Phrygian)</option>
-        </select>
-
-        <div class="section-label" data-i18n="dockParams">Параметры геометрии и звука</div>
-        <div class="slider-row">
-          <label>Wave Freq <span id="valWaveFreq">2.8</span></label>
-          <input id="slWaveFreq" type="range" min="0.8" max="7.5" step="0.1" value="2.8" />
-        </div>
-        <div class="slider-row">
-          <label>Twist <span id="valTwist">0.35</span></label>
-          <input id="slTwist" type="range" min="0.0" max="2.8" step="0.05" value="0.35" />
-        </div>
-        <div class="slider-row">
-          <label>Dimples <span id="valDimples">0.12</span></label>
-          <input id="slDimples" type="range" min="0.0" max="0.45" step="0.01" value="0.12" />
-        </div>
-        <div class="slider-row">
-          <label>Roughness <span id="valRoughness">0.22</span></label>
-          <input id="slRoughness" type="range" min="0.05" max="0.85" step="0.01" value="0.22" />
-        </div>
-        <div class="slider-row">
-          <label>Tempo (ms) <span id="valTempo">220</span></label>
-          <input id="slTempo" type="range" min="110" max="460" step="5" value="220" />
+          <div class="preset-grid" id="presetGrid">
+            <button class="preset-btn active" data-preset="cyber_crystal" type="button">01 Crystal</button>
+            <button class="preset-btn" data-preset="jitter_swarm_03_ultimate" type="button">10 Swarm 03</button>
+            <button class="preset-btn" data-preset="particle_field" type="button">13 Particles</button>
+            <button class="preset-btn" data-preset="jitter_vsynth_03" type="button">15 VSynth</button>
+          </div>
         </div>
 
-        <label class="toggle-row">
-          <input id="chkWireframe" type="checkbox" checked />
-          <span data-i18n="dockWireframe">Голографическая сетка (Wireframe Shell)</span>
-        </label>
+        <div class="dock-section">
+          <div class="section-label" data-i18n="dockMelody">Мелодия / синтезатор</div>
+          <select id="trackSelect" class="scene-select" aria-label="Выбор мелодии">
+            <option value="crystal_fm" data-i18n="trackCrystalFm" selected>Crystal FM (D Dorian)</option>
+            <option value="kinetic_arp" data-i18n="trackKineticArp">Kinetic Synthwave (C Minor)</option>
+            <option value="obsidian_dub" data-i18n="trackObsidianDub">Obsidian Deep Dub (F Minor)</option>
+            <option value="liquid_ambient" data-i18n="trackLiquidAmbient">Liquid Ambient (A Minor)</option>
+            <option value="cosmic_particles" data-i18n="trackCosmicParticles">Cosmic Attractors (E Lydian)</option>
+            <option value="cyber_glitch" data-i18n="trackCyberGlitch">Cyber Glitch (D Phrygian)</option>
+          </select>
+        </div>
+
+        <div class="dock-section">
+          <div class="section-label" data-i18n="dockParams">Параметры геометрии и звука</div>
+          <div class="slider-row">
+            <label>Wave Freq <span id="valWaveFreq">2.8</span></label>
+            <input id="slWaveFreq" type="range" min="0.8" max="7.5" step="0.1" value="2.8" />
+          </div>
+          <div class="slider-row">
+            <label>Twist <span id="valTwist">0.35</span></label>
+            <input id="slTwist" type="range" min="0.0" max="2.8" step="0.05" value="0.35" />
+          </div>
+          <div class="slider-row">
+            <label>Dimples <span id="valDimples">0.12</span></label>
+            <input id="slDimples" type="range" min="0.0" max="0.45" step="0.01" value="0.12" />
+          </div>
+          <div class="slider-row">
+            <label>Roughness <span id="valRoughness">0.22</span></label>
+            <input id="slRoughness" type="range" min="0.05" max="0.85" step="0.01" value="0.22" />
+          </div>
+          <div class="slider-row">
+            <label>Tempo (ms) <span id="valTempo">220</span></label>
+            <input id="slTempo" type="range" min="110" max="460" step="5" value="220" />
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <label class="toggle-row">
+            <span data-i18n="dockWireframe">Wireframe Shell</span>
+            <input id="chkWireframe" type="checkbox" checked />
+          </label>
+        </div>
       </div>
     </aside>
   </section>
 
-  <!-- Projects Portfolio Section -->
+  <!-- Projects Archive Section -->
   <main class="content">
     <section id="projects" class="section">
       <div class="section-head">
         <div>
-          <p class="eyebrow" data-i18n="projectsEyebrow">PORTFOLIO SHOWCASE</p>
+          <p class="eyebrow" data-i18n="projectsEyebrow">ARCHIVE / 15 PATCHES</p>
           <h2 data-i18n="projectsTitle">Аудио-визуальные проекты</h2>
         </div>
         <p class="section-desc" data-i18n-html="projectsDesc">
-          Коллекция из 15 аудио-визуальных патчей Max 9 / Jitter. Нажми <strong>«На сцену ↑»</strong> у любой работы,
+          Коллекция из 15 аудио-визуальных патчей Max 9 / Jitter. Нажми <strong>«На сцену ↗»</strong> у любой работы,
           чтобы загрузить её интерактивную WebGL-версию наверху, или скачай исходный <code>.maxpat</code>.
         </p>
       </div>
 
       <div class="filter-bar" id="filterBar" role="tablist" aria-label="Фильтр проектов">
-        <button class="filter-btn active" data-filter="all" data-i18n="filterAll">Все (15)</button>
-        <button class="filter-btn" data-filter="geometry" data-i18n="filterGeometry">Geometry &amp; Sculptures (7)</button>
-        <button class="filter-btn" data-filter="swarm" data-i18n="filterSwarm">3D Swarms (4)</button>
-        <button class="filter-btn" data-filter="particles" data-i18n="filterParticles">Particles &amp; Clouds (2)</button>
-        <button class="filter-btn" data-filter="video" data-i18n="filterVideo">Terrain &amp; Video Synth (2)</button>
+        <button class="filter-btn active" data-filter="all" data-i18n="filterAll" type="button">Все [15]</button>
+        <button class="filter-btn" data-filter="geometry" data-i18n="filterGeometry" type="button">Geometry [07]</button>
+        <button class="filter-btn" data-filter="swarm" data-i18n="filterSwarm" type="button">Swarms [04]</button>
+        <button class="filter-btn" data-filter="particles" data-i18n="filterParticles" type="button">Particles [02]</button>
+        <button class="filter-btn" data-filter="video" data-i18n="filterVideo" type="button">Terrain / FX [02]</button>
       </div>
 
       <div class="cards-grid" id="cardsGrid">
+        <!-- 01 -->
         <article class="card" data-category="geometry">
-          <div class="card-thumb thumb-cyan">
-            <span class="card-tag">LIVE WEBGL + MAX 9</span>
-            <div class="card-glyph">◇</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">01</span>
+              <span class="card-tag">GEOM / FM</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <polygon points="40,8 68,24 68,56 40,72 12,56 12,24" />
+              <polygon points="40,8 58,40 40,72 22,40" />
+              <line x1="12" y1="24" x2="68" y2="24" />
+              <line x1="12" y1="56" x2="68" y2="56" />
+              <line x1="22" y1="40" x2="58" y2="40" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Cyber Crystal Sculpture</h3>
@@ -184,16 +206,26 @@
               <span>FM Synth</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="cyber_crystal" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/cyber_crystal.maxpat" download="cyber_crystal.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="cyber_crystal" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/cyber_crystal.maxpat" download="cyber_crystal.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 02 -->
         <article class="card" data-category="geometry">
-          <div class="card-thumb thumb-magenta">
-            <span class="card-tag">LIVE WEBGL + OSC</span>
-            <div class="card-glyph">◎</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">02</span>
+              <span class="card-tag">GEOM / OSC</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <ellipse cx="40" cy="40" rx="30" ry="18" />
+              <ellipse cx="40" cy="40" rx="14" ry="7" />
+              <ellipse cx="40" cy="40" rx="22" ry="12.5" stroke-dasharray="3 3" />
+              <line x1="10" y1="40" x2="26" y2="40" />
+              <line x1="54" y1="40" x2="70" y2="40" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Neon Torus Resonance</h3>
@@ -204,16 +236,25 @@
               <span>Stereo Delay</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="neon_torus" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/neon_torus.maxpat" download="neon_torus.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="neon_torus" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/neon_torus.maxpat" download="neon_torus.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 03 -->
         <article class="card" data-category="geometry">
-          <div class="card-thumb thumb-gold">
-            <span class="card-tag">GENERATIVE AMBIENT</span>
-            <div class="card-glyph">◉</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">03</span>
+              <span class="card-tag">AMBIENT</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <circle cx="40" cy="40" r="28" />
+              <ellipse cx="40" cy="40" rx="28" ry="11" />
+              <ellipse cx="40" cy="40" rx="11" ry="28" />
+              <line x1="12" y1="40" x2="68" y2="40" stroke-dasharray="2 3" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Liquid Gold Monograph</h3>
@@ -224,16 +265,27 @@
               <span>LFO Filter</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="liquid_gold" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/liquid_gold.maxpat" download="liquid_gold.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="liquid_gold" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/liquid_gold.maxpat" download="liquid_gold.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 04 -->
         <article class="card" data-category="geometry">
-          <div class="card-thumb thumb-emerald">
-            <span class="card-tag">GLITCH / EXPERIMENTAL</span>
-            <div class="card-glyph">▣</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">04</span>
+              <span class="card-tag">GLITCH</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <rect x="16" y="24" width="36" height="36" />
+              <rect x="28" y="14" width="36" height="36" stroke-dasharray="3 2" />
+              <line x1="16" y1="24" x2="28" y2="14" />
+              <line x1="52" y1="24" x2="64" y2="14" />
+              <line x1="52" y1="60" x2="64" y2="50" />
+              <line x1="16" y1="60" x2="28" y2="50" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Glitch Monolith</h3>
@@ -244,16 +296,27 @@
               <span>130 ms</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="glitch_monolith" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/glitch_monolith.maxpat" download="glitch_monolith.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="glitch_monolith" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/glitch_monolith.maxpat" download="glitch_monolith.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 05 -->
         <article class="card" data-category="geometry">
-          <div class="card-thumb thumb-obsidian">
-            <span class="card-tag">MAX 9 + BLENDER</span>
-            <div class="card-glyph">❂</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">05</span>
+              <span class="card-tag">MAX + BLENDER</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <circle cx="40" cy="40" r="28" />
+              <circle cx="40" cy="40" r="18" />
+              <polygon points="40,28 50,40 40,52 30,40" />
+              <circle cx="20" cy="22" r="1.5" fill="currentColor" />
+              <circle cx="62" cy="56" r="1.5" fill="currentColor" />
+              <circle cx="60" cy="20" r="1.5" fill="currentColor" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Obsidian Torus v2</h3>
@@ -264,16 +327,23 @@
               <span>Blender</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="obsidian_torus" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/obsidian_torus_v2.maxpat" download="obsidian_torus_v2.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="obsidian_torus" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/obsidian_torus_v2.maxpat" download="obsidian_torus_v2.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 06 -->
         <article class="card" data-category="geometry">
-          <div class="card-thumb thumb-teal">
-            <span class="card-tag">JIT.GEN + PBR</span>
-            <div class="card-glyph">◌</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">06</span>
+              <span class="card-tag">JIT.GEN / PBR</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <path d="M40 12 C56 12, 68 24, 65 40 C62 56, 54 68, 38 66 C22 64, 12 52, 15 36 C18 20, 24 12, 40 12 Z" />
+              <path d="M40 20 C51 20, 58 28, 56 40 C54 51, 48 58, 38 57 C28 56, 21 48, 23 37 C25 26, 29 20, 40 20 Z" stroke-dasharray="2 2" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Organic Matter</h3>
@@ -284,16 +354,27 @@
               <span>3-Point Neon</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="organic_matter" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/organic_matter.maxpat" download="organic_matter.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="organic_matter" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/organic_matter.maxpat" download="organic_matter.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 07 -->
         <article class="card" data-category="geometry">
-          <div class="card-thumb thumb-indigo">
-            <span class="card-tag">HYBRID KINETIC AV</span>
-            <div class="card-glyph">❖</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">07</span>
+              <span class="card-tag">KINETIC AV</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <circle cx="40" cy="40" r="12" />
+              <ellipse cx="40" cy="40" rx="30" ry="14" transform="rotate(-18 40 40)" />
+              <rect x="64" y="28" width="5" height="5" />
+              <rect x="11" y="45" width="5" height="5" />
+              <rect x="37" y="16" width="5" height="5" />
+              <rect x="38" y="59" width="5" height="5" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Jitter Kinetic AV</h3>
@@ -304,16 +385,24 @@
               <span>gl.environment</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="jitter_kinetic_av" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/jitter_kinetic_av.maxpat" download="jitter_kinetic_av.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="jitter_kinetic_av" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/jitter_kinetic_av.maxpat" download="jitter_kinetic_av.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 08 -->
         <article class="card" data-category="swarm">
-          <div class="card-thumb thumb-cyan">
-            <span class="card-tag">3D SWARM · 20×20</span>
-            <div class="card-glyph">⊞</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">08</span>
+              <span class="card-tag">SWARM 20×20</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <rect x="14" y="14" width="12" height="12" /><rect x="34" y="14" width="12" height="12" /><rect x="54" y="14" width="12" height="12" />
+              <rect x="14" y="34" width="12" height="12" /><rect x="34" y="34" width="12" height="12" /><rect x="54" y="34" width="12" height="12" />
+              <rect x="14" y="54" width="12" height="12" /><rect x="34" y="54" width="12" height="12" /><rect x="54" y="54" width="12" height="12" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Jitter Swarm 01</h3>
@@ -324,16 +413,23 @@
               <span>svf~ / lores~</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="jitter_swarm_01" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/jitter_swarm_01_fixed.maxpat" download="jitter_swarm_01_fixed.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="jitter_swarm_01" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/jitter_swarm_01_fixed.maxpat" download="jitter_swarm_01_fixed.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 09 -->
         <article class="card" data-category="swarm">
-          <div class="card-thumb thumb-rose">
-            <span class="card-tag">3D SWARM · PRO</span>
-            <div class="card-glyph">◈</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">09</span>
+              <span class="card-tag">SWARM PRO</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <rect x="14" y="20" width="10" height="18" /><rect x="30" y="12" width="10" height="28" /><rect x="46" y="24" width="10" height="16" /><rect x="60" y="16" width="10" height="24" />
+              <rect x="14" y="44" width="10" height="16" /><rect x="30" y="46" width="10" height="22" /><rect x="46" y="44" width="10" height="24" /><rect x="60" y="46" width="10" height="14" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Jitter Swarm 02 Pro</h3>
@@ -344,16 +440,26 @@
               <span>sig~ / svf~</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="jitter_swarm_02_pro" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/jitter_swarm_02_pro.maxpat" download="jitter_swarm_02_pro.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="jitter_swarm_02_pro" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/jitter_swarm_02_pro.maxpat" download="jitter_swarm_02_pro.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 10 -->
         <article class="card" data-category="swarm">
-          <div class="card-thumb thumb-violet">
-            <span class="card-tag">SWARM + GPU FX</span>
-            <div class="card-glyph">✦</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">10</span>
+              <span class="card-tag">SWARM + FX</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <polygon points="40,26 52,40 40,54 28,40" />
+              <rect x="12" y="12" width="9" height="9" /><rect x="59" y="12" width="9" height="9" />
+              <rect x="12" y="59" width="9" height="9" /><rect x="59" y="59" width="9" height="9" />
+              <rect x="35.5" y="10" width="9" height="9" /><rect x="35.5" y="61" width="9" height="9" />
+              <rect x="10" y="35.5" width="9" height="9" /><rect x="61" y="35.5" width="9" height="9" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Jitter Swarm 03 Ultimate</h3>
@@ -364,16 +470,23 @@
               <span>tanh~</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="jitter_swarm_03_ultimate" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/jitter_swarm_03_ultimate.maxpat" download="jitter_swarm_03_ultimate.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="jitter_swarm_03_ultimate" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/jitter_swarm_03_ultimate.maxpat" download="jitter_swarm_03_ultimate.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 11 -->
         <article class="card" data-category="swarm">
-          <div class="card-thumb thumb-slate">
-            <span class="card-tag">MINIMAL SWARM</span>
-            <div class="card-glyph">▦</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">11</span>
+              <span class="card-tag">SWARM PURE</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <line x1="16" y1="24" x2="64" y2="24" /><line x1="16" y1="40" x2="64" y2="40" /><line x1="16" y1="56" x2="64" y2="56" />
+              <line x1="24" y1="16" x2="24" y2="64" /><line x1="40" y1="16" x2="40" y2="64" /><line x1="56" y1="16" x2="56" y2="64" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Jitter Swarm Pure</h3>
@@ -384,16 +497,27 @@
               <span>tri~ / saw~</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="jitter_swarm_pure" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/jitter_swarm_pure.maxpat" download="jitter_swarm_pure.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="jitter_swarm_pure" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/jitter_swarm_pure.maxpat" download="jitter_swarm_pure.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 12 -->
         <article class="card" data-category="particles">
-          <div class="card-thumb thumb-teal">
-            <span class="card-tag">6000 POINTS</span>
-            <div class="card-glyph">⁙</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">12</span>
+              <span class="card-tag">6000 PTS</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="currentColor">
+              <circle cx="40" cy="14" r="1.5" /><circle cx="54" cy="18" r="1.5" /><circle cx="64" cy="28" r="1.5" />
+              <circle cx="66" cy="42" r="1.5" /><circle cx="58" cy="56" r="1.5" /><circle cx="44" cy="64" r="1.5" />
+              <circle cx="28" cy="62" r="1.5" /><circle cx="16" cy="50" r="1.5" /><circle cx="14" cy="34" r="1.5" />
+              <circle cx="24" cy="20" r="1.5" /><circle cx="40" cy="24" r="1.2" /><circle cx="54" cy="38" r="1.2" />
+              <circle cx="40" cy="54" r="1.2" /><circle cx="26" cy="38" r="1.2" /><circle cx="48" cy="28" r="1.2" />
+              <circle cx="32" cy="48" r="1.2" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Jitter Pointcloud 02</h3>
@@ -404,16 +528,27 @@
               <span>Additive GL</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="jitter_pointcloud_02" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/jitter_pointcloud_02.maxpat" download="jitter_pointcloud_02.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="jitter_pointcloud_02" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/jitter_pointcloud_02.maxpat" download="jitter_pointcloud_02.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 13 -->
         <article class="card" data-category="particles">
-          <div class="card-thumb thumb-violet">
-            <span class="card-tag">PARTICLE SYSTEM</span>
-            <div class="card-glyph">✧</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">13</span>
+              <span class="card-tag">ATTRACTORS</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <circle cx="26" cy="30" r="3" fill="currentColor" />
+              <circle cx="56" cy="34" r="3" fill="currentColor" />
+              <circle cx="40" cy="56" r="3" fill="currentColor" />
+              <circle cx="26" cy="30" r="14" stroke-dasharray="2 3" />
+              <circle cx="56" cy="34" r="14" stroke-dasharray="2 3" />
+              <circle cx="40" cy="56" r="14" stroke-dasharray="2 3" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Particle Field</h3>
@@ -424,16 +559,24 @@
               <span>bloom-hq</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="particle_field" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/particle_field.maxpat" download="particle_field.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="particle_field" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/particle_field.maxpat" download="particle_field.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 14 -->
         <article class="card" data-category="video">
-          <div class="card-thumb thumb-emerald">
-            <span class="card-tag">WIREFRAME + CRT</span>
-            <div class="card-glyph">⛰</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">14</span>
+              <span class="card-tag">TERRAIN / CRT</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <polyline points="8,54 22,36 36,46 52,22 72,54" />
+              <polyline points="8,62 24,48 38,54 54,36 72,62" stroke-dasharray="2 2" />
+              <line x1="8" y1="68" x2="72" y2="68" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Jitter Terrain 04</h3>
@@ -444,16 +587,24 @@
               <span>pixelsorting</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="jitter_terrain_04" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/jitter_terrain_04.maxpat" download="jitter_terrain_04.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="jitter_terrain_04" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/jitter_terrain_04.maxpat" download="jitter_terrain_04.maxpat">.maxpat</a>
             </div>
           </div>
         </article>
 
+        <!-- 15 -->
         <article class="card" data-category="video">
-          <div class="card-thumb thumb-neon">
-            <span class="card-tag">GPU VIDEO SYNTH</span>
-            <div class="card-glyph">▤</div>
+          <div class="card-thumb">
+            <div class="card-index-col">
+              <span class="card-num">15</span>
+              <span class="card-tag">GPU SHADER</span>
+            </div>
+            <svg class="card-schematic" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1">
+              <rect x="10" y="18" width="60" height="44" />
+              <path d="M10 34 Q25 22 40 34 T70 34" />
+              <path d="M10 46 Q25 34 40 46 T70 46" stroke-dasharray="3 2" />
+            </svg>
           </div>
           <div class="card-body">
             <h3>Jitter VSynth 03</h3>
@@ -464,8 +615,8 @@
               <span>GLSL Shader</span>
             </div>
             <div class="card-actions">
-              <button class="btn btn-card" data-load-preset="jitter_vsynth_03" data-i18n="btnLoadStage">На сцену ↑</button>
-              <a class="btn btn-download" href="./patches/jitter_vsynth_03.maxpat" download="jitter_vsynth_03.maxpat">⬇ .maxpat</a>
+              <button class="btn btn-card" data-load-preset="jitter_vsynth_03" data-i18n="btnLoadStage" type="button">На сцену ↗</button>
+              <a class="btn btn-download" href="./patches/jitter_vsynth_03.maxpat" download="jitter_vsynth_03.maxpat">.maxpat</a>
             </div>
           </div>
         </article>

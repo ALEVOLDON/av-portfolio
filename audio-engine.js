@@ -104,6 +104,7 @@ export class GenerativeAudioEngine {
     this._subBuf = new Float32Array(1024);
     this._fmBuf = new Float32Array(1024);
     this._specBuf = new Uint8Array(64);
+    this._waveBuf = new Float32Array(128);
 
     this.smoothSub = 0;
     this.smoothFm = 0;
@@ -437,7 +438,8 @@ export class GenerativeAudioEngine {
       this.smoothSub *= decay;
       this.smoothFm *= decay;
       this._specBuf.fill(0);
-      return { sub: this.smoothSub, fm: this.smoothFm, spectrum: this._specBuf };
+      this._waveBuf.fill(0);
+      return { sub: this.smoothSub, fm: this.smoothFm, spectrum: this._specBuf, waveform: this._waveBuf };
     }
     const rawSub = Math.tanh(this._rms(this.subAnalyser, this._subBuf) * 2.5);
     const rawFm = Math.tanh(this._rms(this.fmAnalyser, this._fmBuf) * 2.8);
@@ -448,6 +450,7 @@ export class GenerativeAudioEngine {
     this.smoothFm += (rawFm - this.smoothFm) * fmAlpha;
 
     this.masterAnalyser.getByteFrequencyData(this._specBuf);
-    return { sub: this.smoothSub, fm: this.smoothFm, spectrum: this._specBuf };
+    this.masterAnalyser.getFloatTimeDomainData(this._waveBuf);
+    return { sub: this.smoothSub, fm: this.smoothFm, spectrum: this._specBuf, waveform: this._waveBuf };
   }
 }
