@@ -4,7 +4,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-f4f4f5?style=flat-square&logo=github)](https://alevoldon.github.io/av-portfolio/)
 
-![AV // LAB — Hardware Monochrome WebGL Stage Preview](./docs/preview.png)
+![AV // LAB — Hardware Monochrome WebGL Stage Preview](./docs/preview-en.png)
 
 An interactive audio-visual web portfolio for **Cycling '74 Max 9 / Jitter / RNBO** patches, adapted for the browser with **Three.js (GLSL)**, **Web Audio API**, and **AudioWorklet**.
 

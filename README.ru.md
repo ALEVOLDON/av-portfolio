@@ -4,7 +4,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-f4f4f5?style=flat-square&logo=github)](https://alevoldon.github.io/av-portfolio/)
 
-![AV // LAB — Превью интерактивной WebGL-сцены](./docs/preview.png)
+![AV // LAB — Превью интерактивной WebGL-сцены](./docs/preview-ru.png)
 
 Интерактивное аудио-визуальное веб-портфолио для патчей **Cycling '74 Max 9 / Jitter / RNBO**, перенесённое в браузер на **Three.js (GLSL)**, **Web Audio API** и **AudioWorklet**.
 
