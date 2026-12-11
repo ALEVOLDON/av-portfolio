@@ -10,3 +10,4 @@ desktop.ini
 # Dependencies & Vite build output
 node_modules/
 dist/
+tests/screenshots/
