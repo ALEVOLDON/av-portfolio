@@ -12,10 +12,12 @@
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
 export const PRESETS = {
   cyber_crystal: {
     label: "Cyber Crystal",
+    track: "crystal_fm",
     mode: "mesh",
     shape: "icosphere",
     waveFreq: 2.8,
@@ -32,6 +34,7 @@ export const PRESETS = {
   },
   neon_torus: {
     label: "Neon Torus",
+    track: "kinetic_arp",
     mode: "mesh",
     shape: "torus",
     waveFreq: 4.4,
@@ -48,6 +51,7 @@ export const PRESETS = {
   },
   liquid_gold: {
     label: "Liquid Gold",
+    track: "liquid_ambient",
     mode: "mesh",
     shape: "sphere",
     waveFreq: 2.0,
@@ -64,6 +68,7 @@ export const PRESETS = {
   },
   glitch_monolith: {
     label: "Glitch Monolith",
+    track: "cyber_glitch",
     mode: "mesh",
     shape: "cube",
     waveFreq: 6.2,
@@ -80,6 +85,7 @@ export const PRESETS = {
   },
   zen_porcelain: {
     label: "Zen Porcelain",
+    track: "liquid_ambient",
     mode: "mesh",
     shape: "icosahedron",
     waveFreq: 1.6,
@@ -96,6 +102,7 @@ export const PRESETS = {
   },
   jitter_kinetic_av: {
     label: "Jitter Kinetic AV",
+    track: "kinetic_arp",
     mode: "kinetic",
     shape: "icosphere",
     waveFreq: 3.4,
@@ -112,6 +119,7 @@ export const PRESETS = {
   },
   jitter_pointcloud_02: {
     label: "Pointcloud 02",
+    track: "cosmic_particles",
     mode: "pointcloud",
     shape: "torus",
     waveFreq: 3.8,
@@ -128,6 +136,7 @@ export const PRESETS = {
   },
   jitter_swarm_01: {
     label: "Swarm 01",
+    track: "obsidian_dub",
     mode: "swarm",
     gridSize: 16,
     hasCore: false,
@@ -146,6 +155,7 @@ export const PRESETS = {
   },
   jitter_swarm_02_pro: {
     label: "Swarm 02 Pro",
+    track: "kinetic_arp",
     mode: "swarm",
     gridSize: 18,
     hasCore: false,
@@ -164,6 +174,7 @@ export const PRESETS = {
   },
   jitter_swarm_03_ultimate: {
     label: "Swarm 03 Ultimate",
+    track: "obsidian_dub",
     mode: "swarm",
     gridSize: 16,
     hasCore: true,
@@ -182,6 +193,7 @@ export const PRESETS = {
   },
   jitter_swarm_pure: {
     label: "Swarm Pure",
+    track: "liquid_ambient",
     mode: "swarm",
     gridSize: 14,
     hasCore: false,
@@ -200,6 +212,7 @@ export const PRESETS = {
   },
   jitter_terrain_04: {
     label: "Terrain 04",
+    track: "cyber_glitch",
     mode: "terrain",
     waveFreq: 3.2,
     twist: 0.3,
@@ -215,6 +228,7 @@ export const PRESETS = {
   },
   jitter_vsynth_03: {
     label: "VSynth 03",
+    track: "cyber_glitch",
     mode: "vsynth",
     waveFreq: 3.6,
     twist: 0.95,
@@ -230,6 +244,7 @@ export const PRESETS = {
   },
   obsidian_torus: {
     label: "Obsidian Torus",
+    track: "obsidian_dub",
     mode: "obsidian",
     shape: "torus",
     waveFreq: 3.0,
@@ -246,6 +261,7 @@ export const PRESETS = {
   },
   organic_matter: {
     label: "Organic Matter",
+    track: "liquid_ambient",
     mode: "mesh",
     shape: "sphere",
     waveFreq: 2.4,
@@ -262,6 +278,7 @@ export const PRESETS = {
   },
   particle_field: {
     label: "Particle Field",
+    track: "cosmic_particles",
     mode: "particles",
     waveFreq: 3.0,
     twist: 0.7,
@@ -461,6 +478,8 @@ export class JitterWebVisualEngine {
     this._updateLayoutOffset();
 
     this.time = 0;
+    this.visSub = 0;
+    this.visFm = 0;
     window.addEventListener("resize", () => this._onResize());
   }
 
@@ -543,19 +562,26 @@ export class JitterWebVisualEngine {
   }
 
   _createBaseGeometry(shape) {
+    let geo;
     switch (shape) {
       case "torus":
-        return new THREE.TorusGeometry(0.95, 0.36, 40, 96);
+        geo = new THREE.TorusGeometry(0.95, 0.36, 32, 72);
+        break;
       case "cube":
-        return new THREE.BoxGeometry(1.45, 1.45, 1.45, 22, 22, 22);
+        geo = new THREE.BoxGeometry(1.45, 1.45, 1.45, 16, 16, 16);
+        break;
       case "sphere":
-        return new THREE.SphereGeometry(1.12, 48, 36);
+        geo = new THREE.SphereGeometry(1.12, 40, 30);
+        break;
       case "icosahedron":
-        return new THREE.IcosahedronGeometry(1.15, 2);
+        geo = mergeVertices(new THREE.IcosahedronGeometry(1.15, 2));
+        break;
       case "icosphere":
       default:
-        return new THREE.IcosahedronGeometry(1.1, 4);
+        geo = mergeVertices(new THREE.IcosahedronGeometry(1.1, 3));
+        break;
     }
+    return geo;
   }
 
   _addDeformableMesh(shape, scale = 1.0) {
@@ -563,7 +589,22 @@ export class JitterWebVisualEngine {
     if (scale !== 1.0) geo.scale(scale, scale, scale);
     geo.computeVertexNormals();
     this.basePositions = new Float32Array(geo.attributes.position.array);
-    this.baseNormals = new Float32Array(geo.attributes.normal.array);
+    // Use smooth radial displacement vectors for cubes/icospheres so adjacent faces never tear apart
+    if (shape === "cube" || shape === "icosphere" || shape === "icosahedron") {
+      const radial = new Float32Array(this.basePositions.length);
+      for (let i = 0; i < radial.length; i += 3) {
+        const x = this.basePositions[i];
+        const y = this.basePositions[i + 1];
+        const z = this.basePositions[i + 2];
+        const len = Math.sqrt(x * x + y * y + z * z) || 1;
+        radial[i] = x / len;
+        radial[i + 1] = y / len;
+        radial[i + 2] = z / len;
+      }
+      this.baseNormals = radial;
+    } else {
+      this.baseNormals = new Float32Array(geo.attributes.normal.array);
+    }
 
     this.mainMesh = new THREE.Mesh(geo, this.mainMat);
     this.wireMesh = new THREE.Mesh(geo, this.wireMat);
@@ -936,7 +977,12 @@ export class JitterWebVisualEngine {
     sp.speed += (this.params.speed - sp.speed) * lerpParam;
 
     this.time += safeDt * sp.speed;
-    const { sub, fm } = audioLevels;
+    // Second-stage visual damper so fast synth notes feel fluid & liquid rather than twitchy
+    const visAlpha = 1 - Math.exp(-safeDt * 4.2);
+    this.visSub += (audioLevels.sub - this.visSub) * visAlpha;
+    this.visFm += (audioLevels.fm - this.visFm) * visAlpha;
+    const sub = this.visSub;
+    const fm = this.visFm;
 
     // Smooth material transitions
     this.mainMat.color.lerp(this.targetColor, lerpFast);

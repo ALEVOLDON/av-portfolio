@@ -16,6 +16,7 @@ const fpsBadge = document.getElementById("fpsBadge");
 const dockCollapseBtn = document.getElementById("dockCollapseBtn");
 const dockBody = document.getElementById("dockBody");
 const sceneSelect = document.getElementById("sceneSelect");
+const trackSelect = document.getElementById("trackSelect");
 
 const slWaveFreq = document.getElementById("slWaveFreq");
 const slTwist = document.getElementById("slTwist");
@@ -54,6 +55,12 @@ function selectPreset(key) {
   if (!PRESETS[key]) return;
   visual.applyPreset(key);
   audio.setTempo(PRESETS[key].tempo);
+  if (PRESETS[key].track) {
+    audio.setTrack(PRESETS[key].track);
+    if (trackSelect && trackSelect.value !== PRESETS[key].track) {
+      trackSelect.value = PRESETS[key].track;
+    }
+  }
   syncSlidersFromParams();
 
   document.querySelectorAll(".preset-btn").forEach((btn) => {
@@ -135,6 +142,11 @@ dockCollapseBtn.addEventListener("click", () => {
 // Scene dropdown selector
 if (sceneSelect) {
   sceneSelect.addEventListener("change", () => selectPreset(sceneSelect.value));
+}
+
+// Melody / track dropdown selector
+if (trackSelect) {
+  trackSelect.addEventListener("change", () => audio.setTrack(trackSelect.value));
 }
 
 // Preset buttons
