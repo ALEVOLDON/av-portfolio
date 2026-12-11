@@ -25,6 +25,7 @@ const slDimples = document.getElementById("slDimples");
 const slRoughness = document.getElementById("slRoughness");
 const slTempo = document.getElementById("slTempo");
 const chkWireframe = document.getElementById("chkWireframe");
+const chkBloom = document.getElementById("chkBloom");
 
 const valWaveFreq = document.getElementById("valWaveFreq");
 const valTwist = document.getElementById("valTwist");
@@ -50,6 +51,7 @@ function syncSlidersFromParams() {
   valTempo.textContent = String(p.tempo);
 
   chkWireframe.checked = p.wireframe;
+  if (chkBloom) chkBloom.checked = Boolean(p.bloom);
 }
 
 function selectPreset(key) {
@@ -226,6 +228,12 @@ slTempo.addEventListener("input", () => {
 chkWireframe.addEventListener("change", () => {
   visual.params.wireframe = chkWireframe.checked;
 });
+
+if (chkBloom) {
+  chkBloom.addEventListener("change", () => {
+    visual.params.bloom = chkBloom.checked;
+  });
+}
 
 // Hardware oscilloscope renderer (Max scope~ aesthetic)
 function drawScope(waveform, spec) {

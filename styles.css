@@ -566,6 +566,10 @@ body {
   cursor: pointer;
 }
 
+.toggle-row + .toggle-row {
+  margin-top: 9px;
+}
+
 .toggle-row input[type="checkbox"] {
   -webkit-appearance: none;
   appearance: none;

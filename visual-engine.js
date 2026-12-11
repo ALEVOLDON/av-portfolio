@@ -1,18 +1,18 @@
 /**
- * Three.js procedural geometry & generative AV engine mirroring Max 9 Jitter patches:
- * - mesh: jit.geom.shape -> waves -> twist -> dimples -> PBR + Wireframe Shell
- * - kinetic: hybrid central icosphere + orbiting kinetic cube array
- * - pointcloud: 6000 points distributed on a deformed torus (jit.geom.distribute -> topoints)
- * - swarm: instanced 3D cube grid (jit.bfg + jit.expr + jit.gl.multiple), optional central core
- * - terrain: 48x48 wireframe audio-reactive 3D landscape (jit.gl.mesh quad_grid + CRT glow)
- * - vsynth: GPU GLSL shader videoplane (distorted simplex + edge glow + hue shift)
- * - obsidian: glossy obsidian torus + inner icosahedron + distributed crystal points
- * - particles: 3D particle system orbiting 3 dynamic attractors (Neon Triad palette)
+ * Three.js GPU-accelerated procedural geometry & generative AV engine:
+ * - GPU GLSL Vertex Shaders (onBeforeCompile & ShaderMaterial) for mesh, obsidian, kinetic core,
+ *   24,000-point torus pointcloud, and 64x64 wireframe terrain (zero CPU vertex loops).
+ * - Post-processing pipeline via EffectComposer + UnrealBloomPass + OutputPass.
+ * - 8 render modes & 16 presets mirroring Cycling '74 Max 9 / Jitter patches.
  */
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 export const PRESETS = {
   cyber_crystal: {
@@ -294,6 +294,75 @@ export const PRESETS = {
   },
 };
 
+/* ============================================================================
+   GLSL Shaders — GPU Vertex Deformation, 24k Pointcloud, Terrain & VSynth
+   ============================================================================ */
+
+const MESH_DEFORM_GLSL = /* glsl */ `
+  uniform float uTime;
+  uniform float uWaveFreq;
+  uniform float uWaveAmp;
+  uniform float uDimpleAmt;
+  uniform float uTwistAngle;
+  uniform float uUseRadial;
+
+  vec3 deformJitter(vec3 p, vec3 n) {
+    vec3 dir = mix(n, normalize(p + vec3(0.0001)), uUseRadial);
+    float dist = length(p);
+    float wave = sin(dist * uWaveFreq - uTime + p.y * 1.3) * uWaveAmp;
+    float dimple = sin(p.x * 6.0 + uTime * 0.5) * cos(p.y * 6.0) * sin(p.z * 6.0) * uDimpleAmt;
+    vec3 q = p + dir * (wave + dimple);
+    if (uTwistAngle > 0.001) {
+      float a = q.y * uTwistAngle * 0.65;
+      float c = cos(a);
+      float s = sin(a);
+      q = vec3(q.x * c - q.z * s, q.y, q.x * s + q.z * c);
+    }
+    return q;
+  }
+`;
+
+const POINTCLOUD_VERT = /* glsl */ `
+  attribute vec3 aColor;
+  varying vec3 vColor;
+  uniform float uTime;
+  uniform float uWaveFreq;
+  uniform float uWaveAmp;
+  uniform float uDimpleAmt;
+  uniform float uTwistAngle;
+  uniform float uPointSize;
+
+  void main() {
+    vColor = aColor;
+    vec3 p = position;
+    vec3 n = normal;
+    float wave = sin(p.x * uWaveFreq + p.y * uWaveFreq - uTime) * uWaveAmp;
+    float dimp = cos(p.z * 7.0 + uTime) * uDimpleAmt;
+    vec3 q = p + n * (wave + dimp);
+
+    if (uTwistAngle > 0.001) {
+      float a = q.y * uTwistAngle * 0.55;
+      float c = cos(a);
+      float s = sin(a);
+      q = vec3(q.x * c - q.z * s, q.y, q.x * s + q.z * c);
+    }
+
+    vec4 mvPos = modelViewMatrix * vec4(q, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+    gl_PointSize = clamp(uPointSize * (4.2 / max(1.0, -mvPos.z)), 1.5, 10.0);
+  }
+`;
+
+const POINTCLOUD_FRAG = /* glsl */ `
+  varying vec3 vColor;
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    float alpha = smoothstep(0.5, 0.08, d);
+    if (alpha < 0.02) discard;
+    gl_FragColor = vec4(vColor * 1.15, alpha * 0.85);
+  }
+`;
+
 const VSYNTH_VERT = /* glsl */ `
   varying vec2 vUv;
   uniform float uTime;
@@ -301,7 +370,7 @@ const VSYNTH_VERT = /* glsl */ `
   void main() {
     vUv = uv;
     vec3 pos = position;
-    pos.z += sin(uv.x * 6.2831 + uTime * 1.4) * (0.06 + uSub * 0.18);
+    pos.z += sin(uv.x * 6.2831 + uTime * 1.4) * (0.06 + uSub * 0.16);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
@@ -370,7 +439,6 @@ const VSYNTH_FRAG = /* glsl */ `
     col = mix(col * 0.75, vec3(0.22, 0.85, 1.0), sobel * 0.85);
     col += vec3(0.95, 0.35, 0.85) * pow(max(0.0, f), 3.0) * (0.5 + uSub * 1.2);
 
-    // Subtle scanline & vignette
     float scan = 0.94 + 0.06 * sin(vUv.y * 220.0 + uTime * 8.0);
     float vig = smoothstep(1.35, 0.25, length(vUv * 2.0 - 1.0));
     gl_FragColor = vec4(col * scan * (0.55 + 0.45 * vig), 0.96);
@@ -381,7 +449,10 @@ export class JitterWebVisualEngine {
   constructor(canvas) {
     this.canvas = canvas;
     this.currentPresetKey = "cyber_crystal";
-    this.params = { ...PRESETS.cyber_crystal };
+    this.params = {
+      ...PRESETS.cyber_crystal,
+      bloom: window.innerWidth > 860,
+    };
     this.smoothParams = {
       waveFreq: this.params.waveFreq,
       twist: this.params.twist,
@@ -407,7 +478,19 @@ export class JitterWebVisualEngine {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.12;
+
+    // Post-processing: EffectComposer + subtle UnrealBloomPass + OutputPass
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.38, // subtle gallery-grade strength
+      0.55, // soft radius
+      0.34  // threshold so dark UI/background stays clean
+    );
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
 
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
@@ -421,35 +504,34 @@ export class JitterWebVisualEngine {
     this._setupLights();
     this._setupParticles();
 
-    // Main stage group (shifted slightly right on desktop to balance hero copy)
+    // Shared GPU vertex uniforms
+    this.gpuUniforms = {
+      uTime: { value: 0 },
+      uWaveFreq: { value: this.params.waveFreq },
+      uWaveAmp: { value: 0.08 },
+      uDimpleAmt: { value: this.params.dimples },
+      uTwistAngle: { value: this.params.twist },
+      uUseRadial: { value: 1.0 },
+    };
+
+    this.terrainUniforms = {
+      uTime: { value: 0 },
+      uWaveFreq: { value: 3.0 },
+      uWaveAmp: { value: 0.25 },
+      uRidge: { value: 0.45 },
+    };
+
     this.sculptureGroup = new THREE.Group();
     this.scene.add(this.sculptureGroup);
 
-    this.mainMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(this.params.color),
-      emissive: new THREE.Color(this.params.emissive),
-      emissiveIntensity: 0.65,
-      roughness: this.params.roughness,
-      metalness: this.params.metalness,
-      flatShading: false,
-    });
-
-    this.wireMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(this.params.wireColor),
-      wireframe: true,
-      transparent: true,
-      opacity: 0.26,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
+    this.mainMat = this._createGpuDeformStandardMaterial();
+    this.wireMat = this._createGpuDeformWireMaterial();
 
     // Mode-specific runtime state
     this.activeMode = null;
     this.activeObjects = [];
     this.mainMesh = null;
     this.wireMesh = null;
-    this.basePositions = null;
-    this.baseNormals = null;
 
     this.swarmMesh = null;
     this.swarmMeta = null;
@@ -457,11 +539,9 @@ export class JitterWebVisualEngine {
     this._dummy = new THREE.Object3D();
 
     this.pointCloud = null;
-    this.pointCloudBase = null;
-    this.pointCloudNorm = null;
+    this.pointCloudMat = null;
 
     this.terrainMesh = null;
-    this.terrainBase = null;
     this.terrainMat = null;
 
     this.vsynthMat = null;
@@ -483,6 +563,57 @@ export class JitterWebVisualEngine {
     window.addEventListener("resize", () => this._onResize());
   }
 
+  _createGpuDeformStandardMaterial() {
+    const mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(this.params.color),
+      emissive: new THREE.Color(this.params.emissive),
+      emissiveIntensity: 0.65,
+      roughness: this.params.roughness,
+      metalness: this.params.metalness,
+      flatShading: false,
+    });
+    const uniforms = this.gpuUniforms;
+    mat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", `#include <common>\n${MESH_DEFORM_GLSL}`)
+        .replace(
+          "#include <beginnormal_vertex>",
+          `#include <beginnormal_vertex>
+           vec3 defP = deformJitter(position, objectNormal);
+           vec3 tang = normalize(cross(abs(objectNormal.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), objectNormal));
+           vec3 bitang = cross(objectNormal, tang);
+           float eps = 0.02;
+           vec3 defT = deformJitter(position + tang * eps, objectNormal);
+           vec3 defB = deformJitter(position + bitang * eps, objectNormal);
+           objectNormal = normalize(cross(defB - defP, defT - defP));`
+        )
+        .replace("#include <begin_vertex>", `vec3 transformed = defP;`);
+    };
+    mat.customProgramCacheKey = () => "jitter-gpu-pbr-v1";
+    return mat;
+  }
+
+  _createGpuDeformWireMaterial() {
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(this.params.wireColor),
+      wireframe: true,
+      transparent: true,
+      opacity: 0.24,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const uniforms = this.gpuUniforms;
+    mat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", `#include <common>\n${MESH_DEFORM_GLSL}`)
+        .replace("#include <begin_vertex>", `vec3 transformed = deformJitter(position, normal);`);
+    };
+    mat.customProgramCacheKey = () => "jitter-gpu-wire-v1";
+    return mat;
+  }
+
   _setupLights() {
     const ambient = new THREE.AmbientLight(0x3a486e, 1.15);
     this.scene.add(ambient);
@@ -491,15 +622,15 @@ export class JitterWebVisualEngine {
     key.position.set(-2.5, 3.2, 3.5);
     this.scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x38bdf8, 2.6);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 2.5);
     rim.position.set(3.5, 1.2, -2.0);
     this.scene.add(rim);
 
-    const fill = new THREE.DirectionalLight(0xf43f8e, 1.9);
+    const fill = new THREE.DirectionalLight(0xf43f8e, 1.8);
     fill.position.set(-3.0, -2.0, -1.5);
     this.scene.add(fill);
 
-    this.pulseLight = new THREE.PointLight(0x38bdf8, 1.5, 10);
+    this.pulseLight = new THREE.PointLight(0x38bdf8, 1.4, 10);
     this.pulseLight.position.set(0, 0, 2.4);
     this.scene.add(this.pulseLight);
   }
@@ -518,10 +649,10 @@ export class JitterWebVisualEngine {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const mat = new THREE.PointsMaterial({
-      color: 0x7dd3fc,
-      size: 0.032,
+      color: 0xa1a1aa,
+      size: 0.028,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.45,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -540,16 +671,12 @@ export class JitterWebVisualEngine {
     this.activeObjects = [];
     this.mainMesh = null;
     this.wireMesh = null;
-    this.basePositions = null;
-    this.baseNormals = null;
     this.swarmMesh = null;
     this.swarmMeta = null;
     this.swarmMat = null;
     this.pointCloud = null;
-    this.pointCloudBase = null;
-    this.pointCloudNorm = null;
+    this.pointCloudMat = null;
     this.terrainMesh = null;
-    this.terrainBase = null;
     this.terrainMat = null;
     this.vsynthMat = null;
     this.vsynthMesh = null;
@@ -562,53 +689,32 @@ export class JitterWebVisualEngine {
   }
 
   _createBaseGeometry(shape) {
-    let geo;
     switch (shape) {
       case "torus":
-        geo = new THREE.TorusGeometry(0.95, 0.36, 32, 72);
-        break;
+        return new THREE.TorusGeometry(0.95, 0.36, 48, 112);
       case "cube":
-        geo = new THREE.BoxGeometry(1.45, 1.45, 1.45, 16, 16, 16);
-        break;
+        return new THREE.BoxGeometry(1.45, 1.45, 1.45, 24, 24, 24);
       case "sphere":
-        geo = new THREE.SphereGeometry(1.12, 40, 30);
-        break;
+        return new THREE.SphereGeometry(1.12, 56, 40);
       case "icosahedron":
-        geo = mergeVertices(new THREE.IcosahedronGeometry(1.15, 2));
-        break;
+        return mergeVertices(new THREE.IcosahedronGeometry(1.15, 2));
       case "icosphere":
       default:
-        geo = mergeVertices(new THREE.IcosahedronGeometry(1.1, 3));
-        break;
+        return mergeVertices(new THREE.IcosahedronGeometry(1.1, 4));
     }
-    return geo;
   }
 
   _addDeformableMesh(shape, scale = 1.0) {
     const geo = this._createBaseGeometry(shape);
     if (scale !== 1.0) geo.scale(scale, scale, scale);
     geo.computeVertexNormals();
-    this.basePositions = new Float32Array(geo.attributes.position.array);
-    // Use smooth radial displacement vectors for cubes/icospheres so adjacent faces never tear apart
-    if (shape === "cube" || shape === "icosphere" || shape === "icosahedron") {
-      const radial = new Float32Array(this.basePositions.length);
-      for (let i = 0; i < radial.length; i += 3) {
-        const x = this.basePositions[i];
-        const y = this.basePositions[i + 1];
-        const z = this.basePositions[i + 2];
-        const len = Math.sqrt(x * x + y * y + z * z) || 1;
-        radial[i] = x / len;
-        radial[i + 1] = y / len;
-        radial[i + 2] = z / len;
-      }
-      this.baseNormals = radial;
-    } else {
-      this.baseNormals = new Float32Array(geo.attributes.normal.array);
-    }
+
+    this.gpuUniforms.uUseRadial.value =
+      shape === "cube" || shape === "icosphere" || shape === "icosahedron" ? 1.0 : 0.0;
 
     this.mainMesh = new THREE.Mesh(geo, this.mainMat);
     this.wireMesh = new THREE.Mesh(geo, this.wireMat);
-    this.wireMesh.scale.setScalar(1.038);
+    this.wireMesh.scale.setScalar(1.036);
     this.wireMesh.visible = this.params.wireframe;
 
     this.sculptureGroup.add(this.mainMesh, this.wireMesh);
@@ -646,10 +752,10 @@ export class JitterWebVisualEngine {
       this.sculptureGroup.add(this.swarmMesh);
       this.activeObjects.push(this.swarmMesh);
     } else if (mode === "pointcloud") {
-      const count = 6000;
-      const base = new Float32Array(count * 3);
-      const norm = new Float32Array(count * 3);
+      // 24,000 GPU-deformed points (zero CPU loop)
+      const count = 24000;
       const pos = new Float32Array(count * 3);
+      const norm = new Float32Array(count * 3);
       const col = new Float32Array(count * 3);
       const R = 1.05;
       const r = 0.40;
@@ -666,20 +772,13 @@ export class JitterWebVisualEngine {
         const cv = Math.cos(v);
         const sv = Math.sin(v);
 
-        const x = (R + r * cv) * cu;
-        const y = (R + r * cv) * su;
-        const z = r * sv;
-        const nx = cv * cu;
-        const ny = cv * su;
-        const nz = sv;
+        pos[i * 3] = (R + r * cv) * cu;
+        pos[i * 3 + 1] = (R + r * cv) * su;
+        pos[i * 3 + 2] = r * sv;
 
-        base[i * 3] = pos[i * 3] = x;
-        base[i * 3 + 1] = pos[i * 3 + 1] = y;
-        base[i * 3 + 2] = pos[i * 3 + 2] = z;
-
-        norm[i * 3] = nx;
-        norm[i * 3 + 1] = ny;
-        norm[i * 3 + 2] = nz;
+        norm[i * 3] = cv * cu;
+        norm[i * 3 + 1] = cv * su;
+        norm[i * 3 + 2] = sv;
 
         const t = (Math.sin(u * 2.0 + v) + 1) * 0.5;
         if (t < 0.5) tmp.lerpColors(c1, c2, t * 2);
@@ -691,18 +790,25 @@ export class JitterWebVisualEngine {
 
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-      const mat = new THREE.PointsMaterial({
-        size: 0.032,
-        vertexColors: true,
+      geo.setAttribute("normal", new THREE.BufferAttribute(norm, 3));
+      geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+
+      this.pointCloudMat = new THREE.ShaderMaterial({
+        vertexShader: POINTCLOUD_VERT,
+        fragmentShader: POINTCLOUD_FRAG,
         transparent: true,
-        opacity: 0.88,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        uniforms: {
+          uTime: { value: 0 },
+          uWaveFreq: { value: this.params.waveFreq },
+          uWaveAmp: { value: 0.08 },
+          uDimpleAmt: { value: this.params.dimples },
+          uTwistAngle: { value: this.params.twist },
+          uPointSize: { value: 3.6 },
+        },
       });
-      this.pointCloud = new THREE.Points(geo, mat);
-      this.pointCloudBase = base;
-      this.pointCloudNorm = norm;
+      this.pointCloud = new THREE.Points(geo, this.pointCloudMat);
       this.sculptureGroup.add(this.pointCloud);
       this.activeObjects.push(this.pointCloud);
     } else if (mode === "swarm") {
@@ -740,10 +846,9 @@ export class JitterWebVisualEngine {
         this._addDeformableMesh("icosphere", 0.58);
       }
     } else if (mode === "terrain") {
-      const seg = 46;
-      const geo = new THREE.PlaneGeometry(3.2, 3.2, seg, seg);
+      // 64x64 GPU-displaced wireframe terrain
+      const geo = new THREE.PlaneGeometry(3.2, 3.2, 64, 64);
       geo.rotateX(-Math.PI * 0.42);
-      this.terrainBase = new Float32Array(geo.attributes.position.array);
       this.terrainMat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(this.params.color),
         emissive: new THREE.Color(this.params.emissive),
@@ -752,6 +857,27 @@ export class JitterWebVisualEngine {
         metalness: 0.5,
         wireframe: this.params.wireframe,
       });
+      const tUniforms = this.terrainUniforms;
+      this.terrainMat.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, tUniforms);
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            "#include <common>",
+            `#include <common>
+             uniform float uTime;
+             uniform float uWaveFreq;
+             uniform float uWaveAmp;
+             uniform float uRidge;`
+          )
+          .replace(
+            "#include <begin_vertex>",
+            `vec3 transformed = vec3(position);
+             float w1 = sin(transformed.x * uWaveFreq + uTime) * cos(transformed.z * uWaveFreq - uTime * 0.7);
+             float w2 = sin((transformed.x + transformed.z) * uWaveFreq * 1.6 - uTime * 1.2) * uRidge;
+             transformed.y += (w1 + w2) * uWaveAmp;`
+          );
+      };
+      this.terrainMat.customProgramCacheKey = () => "jitter-gpu-terrain-v1";
       this.terrainMesh = new THREE.Mesh(geo, this.terrainMat);
       this.terrainMesh.position.y = -0.25;
       this.sculptureGroup.add(this.terrainMesh);
@@ -774,7 +900,7 @@ export class JitterWebVisualEngine {
       });
       this.vsynthMesh = new THREE.Mesh(geo, this.vsynthMat);
       const frameGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(3.16, 1.91));
-      const frameMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 });
+      const frameMat = new THREE.LineBasicMaterial({ color: 0xa1a1aa, transparent: true, opacity: 0.45 });
       const frame = new THREE.LineSegments(frameGeo, frameMat);
       this.sculptureGroup.add(this.vsynthMesh, frame);
       this.activeObjects.push(this.vsynthMesh, frame);
@@ -791,7 +917,7 @@ export class JitterWebVisualEngine {
       });
       this.obsidianInner = new THREE.Mesh(innerGeo, innerMat);
 
-      const dCount = 1400;
+      const dCount = 1600;
       const dPos = new Float32Array(dCount * 3);
       for (let i = 0; i < dCount; i++) {
         const u = Math.random() * Math.PI * 2;
@@ -816,7 +942,7 @@ export class JitterWebVisualEngine {
       this.sculptureGroup.add(this.obsidianInner, this.obsidianDust);
       this.activeObjects.push(this.obsidianInner, this.obsidianDust);
     } else if (mode === "particles") {
-      const count = 2400;
+      const count = 2800;
       const pos = new Float32Array(count * 3);
       const vel = new Float32Array(count * 3);
       const col = new Float32Array(count * 3);
@@ -872,7 +998,8 @@ export class JitterWebVisualEngine {
     const prevCore = this.params.hasCore;
 
     this.currentPresetKey = key;
-    Object.assign(this.params, p);
+    const keepBloom = this.params.bloom;
+    Object.assign(this.params, p, { bloom: keepBloom });
     this.targetColor.set(p.color);
     this.targetEmissive.set(p.emissive);
     this.targetWireColor.set(p.wireColor);
@@ -913,61 +1040,14 @@ export class JitterWebVisualEngine {
   }
 
   _onResize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setSize(w, h);
+    this.composer.setSize(w, h);
+    this.bloomPass.setSize(w, h);
     this._updateLayoutOffset();
-  }
-
-  _deformMainMesh(sub, fm) {
-    if (!this.mainMesh || !this.basePositions) return;
-    const posAttr = this.mainMesh.geometry.attributes.position;
-    const arr = posAttr.array;
-    const base = this.basePositions;
-    const norm = this.baseNormals;
-    const sp = this.smoothParams;
-
-    const waveAmp = 0.075 + sub * 0.22;
-    const waveFreq = sp.waveFreq;
-    const dimpleAmt = sp.dimples * (0.45 + fm * 1.15);
-    const twistAngle = sp.twist + fm * 0.22;
-    const t = this.time * 1.85;
-
-    for (let i = 0; i < arr.length; i += 3) {
-      const bx = base[i];
-      const by = base[i + 1];
-      const bz = base[i + 2];
-
-      const nx = norm[i];
-      const ny = norm[i + 1];
-      const nz = norm[i + 2];
-
-      const dist = Math.sqrt(bx * bx + by * by + bz * bz);
-      const wave = Math.sin(dist * waveFreq - t + by * 1.3) * waveAmp;
-      const dimple = Math.sin(bx * 6.0 + t * 0.5) * Math.cos(by * 6.0) * Math.sin(bz * 6.0) * dimpleAmt;
-
-      const disp = wave + dimple;
-      let x = bx + nx * disp;
-      let y = by + ny * disp;
-      let z = bz + nz * disp;
-
-      if (twistAngle > 0.001) {
-        const a = y * twistAngle * 0.65;
-        const c = Math.cos(a);
-        const s = Math.sin(a);
-        const tx = x * c - z * s;
-        const tz = x * s + z * c;
-        x = tx;
-        z = tz;
-      }
-
-      arr[i] = x;
-      arr[i + 1] = y;
-      arr[i + 2] = z;
-    }
-
-    posAttr.needsUpdate = true;
-    this.mainMesh.geometry.computeVertexNormals();
   }
 
   update(dt, audioLevels) {
@@ -975,7 +1055,6 @@ export class JitterWebVisualEngine {
     const lerpFast = 1 - Math.exp(-safeDt * 6.0);
     const lerpParam = 1 - Math.exp(-safeDt * 5.0);
 
-    // Smoothly interpolate parameters so preset switches & slider drags never snap
     const sp = this.smoothParams;
     sp.waveFreq += (this.params.waveFreq - sp.waveFreq) * lerpParam;
     sp.twist += (this.params.twist - sp.twist) * lerpParam;
@@ -985,12 +1064,18 @@ export class JitterWebVisualEngine {
     sp.speed += (this.params.speed - sp.speed) * lerpParam;
 
     this.time += safeDt * sp.speed;
-    // Second-stage visual damper so fast synth notes feel fluid & liquid rather than twitchy
     const visAlpha = 1 - Math.exp(-safeDt * 4.2);
     this.visSub += (audioLevels.sub - this.visSub) * visAlpha;
     this.visFm += (audioLevels.fm - this.visFm) * visAlpha;
     const sub = this.visSub;
     const fm = this.visFm;
+
+    // Update GPU shader uniforms (zero CPU vertex loops)
+    this.gpuUniforms.uTime.value = this.time * 1.85;
+    this.gpuUniforms.uWaveFreq.value = sp.waveFreq;
+    this.gpuUniforms.uWaveAmp.value = 0.075 + sub * 0.22;
+    this.gpuUniforms.uDimpleAmt.value = sp.dimples * (0.45 + fm * 1.15);
+    this.gpuUniforms.uTwistAngle.value = sp.twist + fm * 0.22;
 
     // Smooth material transitions
     this.mainMat.color.lerp(this.targetColor, lerpFast);
@@ -1008,70 +1093,37 @@ export class JitterWebVisualEngine {
 
     const mode = this.activeMode;
 
-    if (mode === "mesh") {
-      this._deformMainMesh(sub, fm);
-    } else if (mode === "kinetic") {
-      this._deformMainMesh(sub, fm);
-      if (this.swarmMesh) {
-        const { count } = this.swarmMeta;
-        const t = this.time * 1.15;
-        const freq = sp.waveFreq;
-        const twist = sp.twist;
-        this.swarmMat.roughness = sp.roughness;
-        this.swarmMat.wireframe = this.params.wireframe;
-        for (let i = 0; i < count; i++) {
-          const ang = (i / count) * Math.PI * 2 + t * 0.42;
-          const ring = i % 2 === 0 ? 1.45 : 1.72;
-          const r = ring + Math.sin(ang * freq + t) * (0.12 + sub * 0.25);
-          const y = Math.cos(ang * 3.0 + t * 1.1) * (0.35 + sp.dimples * 1.6);
-          this._dummy.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
-          this._dummy.rotation.set(t + i * 0.1, ang + twist, t * 0.7);
-          const s = 0.72 + fm * 0.75 + Math.sin(t * 2 + i) * 0.16;
-          this._dummy.scale.setScalar(s);
-          this._dummy.updateMatrix();
-          this.swarmMesh.setMatrixAt(i, this._dummy.matrix);
-        }
-        this.swarmMesh.instanceMatrix.needsUpdate = true;
-      }
-    } else if (mode === "pointcloud" && this.pointCloud) {
-      const posAttr = this.pointCloud.geometry.attributes.position;
-      const arr = posAttr.array;
-      const base = this.pointCloudBase;
-      const norm = this.pointCloudNorm;
-      const waveAmp = 0.08 + sub * 0.24;
+    if (mode === "kinetic" && this.swarmMesh) {
+      const { count } = this.swarmMeta;
+      const t = this.time * 1.15;
       const freq = sp.waveFreq;
-      const dimpleAmt = sp.dimples * (0.45 + fm * 1.1);
-      const twistAngle = sp.twist + fm * 0.25;
-      const t = this.time * 1.75;
-
-      for (let i = 0; i < arr.length; i += 3) {
-        const bx = base[i];
-        const by = base[i + 1];
-        const bz = base[i + 2];
-        const wave = Math.sin(bx * freq + by * freq - t) * waveAmp;
-        const dimp = Math.cos(bz * 7.0 + t) * dimpleAmt;
-        let x = bx + norm[i] * (wave + dimp);
-        let y = by + norm[i + 1] * (wave + dimp);
-        let z = bz + norm[i + 2] * (wave + dimp);
-
-        if (twistAngle > 0.001) {
-          const a = y * twistAngle * 0.55;
-          const c = Math.cos(a);
-          const s = Math.sin(a);
-          const tx = x * c - z * s;
-          const tz = x * s + z * c;
-          x = tx;
-          z = tz;
-        }
-        arr[i] = x;
-        arr[i + 1] = y;
-        arr[i + 2] = z;
+      const twist = sp.twist;
+      this.swarmMat.roughness = sp.roughness;
+      this.swarmMat.wireframe = this.params.wireframe;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + t * 0.42;
+        const ring = i % 2 === 0 ? 1.45 : 1.72;
+        const r = ring + Math.sin(ang * freq + t) * (0.12 + sub * 0.25);
+        const y = Math.cos(ang * 3.0 + t * 1.1) * (0.35 + sp.dimples * 1.6);
+        this._dummy.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+        this._dummy.rotation.set(t + i * 0.1, ang + twist, t * 0.7);
+        const s = 0.72 + fm * 0.75 + Math.sin(t * 2 + i) * 0.16;
+        this._dummy.scale.setScalar(s);
+        this._dummy.updateMatrix();
+        this.swarmMesh.setMatrixAt(i, this._dummy.matrix);
       }
-      posAttr.needsUpdate = true;
-      this.pointCloud.material.size = this.params.wireframe ? 0.032 + fm * 0.018 : 0.052 + fm * 0.022;
+      this.swarmMesh.instanceMatrix.needsUpdate = true;
+    } else if (mode === "pointcloud" && this.pointCloudMat) {
+      this.pointCloudMat.uniforms.uTime.value = this.time * 1.75;
+      this.pointCloudMat.uniforms.uWaveFreq.value = sp.waveFreq;
+      this.pointCloudMat.uniforms.uWaveAmp.value = 0.08 + sub * 0.24;
+      this.pointCloudMat.uniforms.uDimpleAmt.value = sp.dimples * (0.45 + fm * 1.1);
+      this.pointCloudMat.uniforms.uTwistAngle.value = sp.twist + fm * 0.25;
+      this.pointCloudMat.uniforms.uPointSize.value = this.params.wireframe
+        ? 3.2 + fm * 2.0
+        : 5.0 + fm * 2.5;
     } else if (mode === "swarm" && this.swarmMesh) {
       const { grid, hasCore } = this.swarmMeta;
-      if (hasCore) this._deformMainMesh(sub, fm);
       this.swarmMat.roughness = sp.roughness;
       this.swarmMat.wireframe = this.params.wireframe;
       this.swarmMat.emissiveIntensity = 0.45 + sub * 0.9;
@@ -1090,7 +1142,6 @@ export class JitterWebVisualEngine {
           let z = gz * spacing - half;
           const dist = Math.sqrt(x * x + z * z);
 
-          // Leave breathing room around central core in Swarm 03 Ultimate
           if (hasCore && dist < 0.78) {
             const push = 0.78 / Math.max(0.05, dist);
             x *= push;
@@ -1115,31 +1166,14 @@ export class JitterWebVisualEngine {
         }
       }
       this.swarmMesh.instanceMatrix.needsUpdate = true;
-    } else if (mode === "terrain" && this.terrainMesh) {
-      const posAttr = this.terrainMesh.geometry.attributes.position;
-      const arr = posAttr.array;
-      const base = this.terrainBase;
-      const t = this.time * 1.55;
-      const freq = sp.waveFreq * 0.9;
-      const amp = 0.16 + sp.dimples * 1.3 + sub * 0.35;
-      const ridge = sp.twist * 0.18;
-
+    } else if (mode === "terrain" && this.terrainMat) {
+      this.terrainUniforms.uTime.value = this.time * 1.55;
+      this.terrainUniforms.uWaveFreq.value = sp.waveFreq * 0.9;
+      this.terrainUniforms.uWaveAmp.value = 0.16 + sp.dimples * 1.3 + sub * 0.35;
+      this.terrainUniforms.uRidge.value = 0.4 + sp.twist * 0.18;
       this.terrainMat.wireframe = this.params.wireframe;
       this.terrainMat.roughness = sp.roughness;
       this.terrainMat.emissiveIntensity = 0.65 + fm * 0.95;
-
-      for (let i = 0; i < arr.length; i += 3) {
-        const bx = base[i];
-        const by = base[i + 1];
-        const bz = base[i + 2];
-        const w1 = Math.sin(bx * freq + t) * Math.cos(bz * freq - t * 0.7);
-        const w2 = Math.sin((bx + bz) * freq * 1.6 - t * 1.2) * (0.4 + ridge);
-        arr[i] = bx;
-        arr[i + 1] = by + (w1 + w2) * amp;
-        arr[i + 2] = bz;
-      }
-      posAttr.needsUpdate = true;
-      this.terrainMesh.geometry.computeVertexNormals();
     } else if (mode === "vsynth" && this.vsynthMat) {
       this.vsynthMat.uniforms.uTime.value = this.time * 1.25;
       this.vsynthMat.uniforms.uWaveFreq.value = sp.waveFreq;
@@ -1149,7 +1183,6 @@ export class JitterWebVisualEngine {
       this.vsynthMat.uniforms.uFm.value = fm;
       this.vsynthMat.wireframe = this.params.wireframe;
     } else if (mode === "obsidian") {
-      this._deformMainMesh(sub, fm);
       if (this.obsidianInner) {
         this.obsidianInner.rotation.x += safeDt * 0.55;
         this.obsidianInner.rotation.y -= safeDt * 0.8;
@@ -1165,7 +1198,6 @@ export class JitterWebVisualEngine {
       const vel = this.pfVel;
       const t = this.time * 0.95;
 
-      // 3 orbital attractors
       const a0x = Math.cos(t) * 1.05;
       const a0y = Math.sin(t * 1.3) * 0.7;
       const a0z = Math.sin(t) * 1.05;
@@ -1200,7 +1232,6 @@ export class JitterWebVisualEngine {
         const d2 = dx * dx + dy * dy + dz * dz + 0.12;
         const inv = 1.0 / Math.sqrt(d2);
 
-        // Smooth continuous attraction + short-range repulsion (no hard threshold jitter)
         const force = 1.0 - 0.24 / d2;
         vel[i] = (vel[i] + dx * inv * attract * force - pz * swirl + Math.sin(py * 3.5 + t) * turb) * damping;
         vel[i + 1] = (vel[i + 1] + dy * inv * attract * force + Math.cos(px * 3.5 - t) * turb) * damping;
@@ -1214,12 +1245,17 @@ export class JitterWebVisualEngine {
       this.pfPoints.material.size = this.params.wireframe ? 0.044 + fm * 0.018 : 0.068 + fm * 0.022;
     }
 
-    // Subtle scale pulse from sub-bass
     const sc = 1.0 + sub * 0.065;
     this.sculptureGroup.scale.setScalar(sc);
     this.particles.rotation.y += safeDt * 0.03;
 
     this.controls.update();
-    this.renderer.render(this.scene, this.camera);
+
+    if (this.params.bloom) {
+      this.bloomPass.strength = 0.34 + sub * 0.26;
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 }
