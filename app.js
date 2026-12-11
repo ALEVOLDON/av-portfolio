@@ -1,5 +1,6 @@
 import { GenerativeAudioEngine } from "./audio-engine.js";
 import { JitterWebVisualEngine, PRESETS } from "./visual-engine.js";
+import { TRANSLATIONS } from "./i18n.js";
 
 const canvas = document.getElementById("glCanvas");
 const specCanvas = document.getElementById("spectrumCanvas");
@@ -64,22 +65,65 @@ function selectPreset(key) {
 }
 
 // Audio toggle
+let currentLang = localStorage.getItem("avlab_lang") === "en" ? "en" : "ru";
+
+function updateAudioLabels() {
+  const dict = TRANSLATIONS[currentLang];
+  audioToggleBtn.querySelector(".btn-label").textContent = audio.running
+    ? dict.btnAudioStop
+    : dict.btnAudioStart;
+  audioBadge.textContent = audio.running ? dict.audioOn : dict.audioOff;
+}
+
+function applyLanguage(lang) {
+  if (!TRANSLATIONS[lang]) return;
+  currentLang = lang;
+  localStorage.setItem("avlab_lang", lang);
+  document.documentElement.lang = lang;
+
+  const dict = TRANSLATIONS[lang];
+  document.title = dict.pageTitle;
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.dataset.i18n;
+    if (dict[key] !== undefined) el.textContent = dict[key];
+  });
+
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+    const key = el.dataset.i18nHtml;
+    if (dict[key] !== undefined) el.innerHTML = dict[key];
+  });
+
+  document.querySelectorAll("[data-i18n-label]").forEach((el) => {
+    const key = el.dataset.i18nLabel;
+    if (dict[key] !== undefined) el.setAttribute("label", dict[key]);
+  });
+
+  dockCollapseBtn.title = dict.dockCollapseTitle;
+  updateAudioLabels();
+
+  document.querySelectorAll(".lang-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.lang === lang);
+  });
+}
+
+document.querySelectorAll(".lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
+});
+
 audioToggleBtn.addEventListener("click", async () => {
   if (!audio.running) {
     await audio.start();
     audioToggleBtn.classList.add("playing");
     audioToggleBtn.querySelector(".btn-icon").textContent = "■";
-    audioToggleBtn.querySelector(".btn-label").textContent = "Остановить звук";
-    audioBadge.textContent = "AUDIO ON";
     audioBadge.classList.add("active");
   } else {
     audio.stop();
     audioToggleBtn.classList.remove("playing");
     audioToggleBtn.querySelector(".btn-icon").textContent = "▶";
-    audioToggleBtn.querySelector(".btn-label").textContent = "Включить звук и реактив";
-    audioBadge.textContent = "AUDIO OFF";
     audioBadge.classList.remove("active");
   }
+  updateAudioLabels();
 });
 
 // Dock collapse
@@ -198,5 +242,6 @@ function animate(now) {
   drawSpectrum(levels.spectrum);
 }
 
+applyLanguage(currentLang);
 syncSlidersFromParams();
 requestAnimationFrame(animate);
