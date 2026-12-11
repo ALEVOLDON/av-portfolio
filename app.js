@@ -135,11 +135,28 @@ audioToggleBtn.addEventListener("click", async () => {
   updateAudioLabels();
 });
 
-// Dock collapse
-dockCollapseBtn.addEventListener("click", () => {
-  const collapsed = dockBody.classList.toggle("collapsed");
+// Dock collapse (start collapsed on mobile so hero copy & 3D scene stay unobstructed)
+function setDockCollapsed(collapsed) {
+  dockBody.classList.toggle("collapsed", collapsed);
   dockCollapseBtn.textContent = collapsed ? "+" : "−";
+}
+
+if (window.innerWidth <= 860) {
+  setDockCollapsed(true);
+}
+
+dockCollapseBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  setDockCollapsed(!dockBody.classList.contains("collapsed"));
 });
+
+const dockHeader = dockCollapseBtn.closest(".dock-header");
+if (dockHeader) {
+  dockHeader.style.cursor = "pointer";
+  dockHeader.addEventListener("click", () => {
+    setDockCollapsed(!dockBody.classList.contains("collapsed"));
+  });
+}
 
 // Scene dropdown selector
 if (sceneSelect) {

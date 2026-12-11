@@ -679,7 +679,7 @@ body {
 /* Architectural Specimen Cards */
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 14px;
 }
 
@@ -907,22 +907,103 @@ body {
 }
 
 /* ==========================================================================
-   Responsive
+   Responsive (Tablet & Mobile)
    ========================================================================== */
 @media (max-width: 860px) {
-  .hero-copy {
-    padding: 76px 20px 0;
+  .topbar {
+    padding: 0 16px;
   }
-  .control-dock {
-    right: 16px;
-    left: 16px;
-    width: auto;
-    bottom: 16px;
+  .nav {
+    display: none;
+  }
+  .hero {
+    height: 100svh;
+    min-height: 600px;
+  }
+  .hero-copy {
+    max-width: 100%;
+    padding: 66px 16px 0;
+  }
+  .hero-copy h1 {
+    font-size: clamp(28px, 8vw, 38px);
+    margin-bottom: 10px;
+  }
+  .subtitle {
+    font-size: 12.5px;
+    line-height: 1.5;
+    margin-bottom: 16px;
+    max-width: 100%;
+  }
+  .hero-actions {
+    gap: 8px;
+  }
+  .hero-actions .btn {
+    padding: 9px 12px;
+    font-size: 10.5px;
   }
   .transport-bar {
     display: none;
   }
-  .nav {
+  .control-dock {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    bottom: 12px;
+  }
+  .dock-body {
+    max-height: 58svh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .slider-row input[type="range"] {
+    height: 26px;
+  }
+  .slider-row input[type="range"]::-webkit-slider-thumb {
+    width: 12px;
+    height: 20px;
+    margin-top: -9.5px;
+  }
+  .slider-row input[type="range"]::-moz-range-thumb {
+    width: 12px;
+    height: 20px;
+  }
+  .content {
+    padding: 48px 16px 44px;
+  }
+  .section {
+    margin-bottom: 56px;
+  }
+  .filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filter-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .topbar {
+    padding: 0 12px;
+  }
+  #fpsBadge {
     display: none;
+  }
+  .topbar-status {
+    gap: 6px;
+  }
+  .badge {
+    font-size: 9.5px;
+    padding: 3px 6px;
+  }
+  .card-actions {
+    grid-template-columns: 1fr auto;
+  }
+  .footer {
+    padding: 18px 16px 28px;
+    font-size: 10px;
   }
 }

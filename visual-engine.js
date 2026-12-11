@@ -900,8 +900,16 @@ export class JitterWebVisualEngine {
   }
 
   _updateLayoutOffset() {
-    const isWide = window.innerWidth > 960;
+    const w = window.innerWidth;
+    const isWide = w > 960;
+    const isPortrait = w <= 860;
     this.sculptureGroup.position.x = isWide ? 0.55 : 0;
+    this.sculptureGroup.position.y = isPortrait ? -0.35 : 0;
+    if (isPortrait && this.camera.position.length() < 4.9) {
+      this.camera.position.set(0, 0.2, 5.2);
+    } else if (!isPortrait && this.camera.position.length() > 4.8 && this.camera.position.x === 0) {
+      this.camera.position.set(0.55, 0.25, 4.15);
+    }
   }
 
   _onResize() {
