@@ -181,7 +181,9 @@ function syncRnboPanelVisibility(trackId) {
 
 audio.onRnboStatusChange = (status) => {
   if (!rnboModeBadge) return;
-  rnboModeBadge.textContent = status === "wasm" ? "WASM LIVE" : "DSP MIRROR";
+  if (status === "wasm") rnboModeBadge.textContent = "WASM LIVE";
+  else if (status === "worklet") rnboModeBadge.textContent = "WORKLET DSP";
+  else rnboModeBadge.textContent = "DSP MIRROR";
 };
 
 // Scene dropdown selector

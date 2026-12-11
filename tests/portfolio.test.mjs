@@ -18,6 +18,7 @@ test("all JavaScript modules pass node --check syntax validation", () => {
     "visual-engine.js",
     "i18n.js",
     "rnbo-loader.js",
+    "rnbo/rnbo-av-worklet.js",
     "vite.config.js",
   ];
   for (const file of files) {
@@ -102,5 +103,6 @@ test("Vite production build succeeds, strips CDN importmap, and copies patches/ 
   const distPatches = fs.readdirSync(path.join(ROOT, "dist", "patches")).filter((f) => f.endsWith(".maxpat"));
   assert.equal(distPatches.length, 16, `Expected 16 patches in dist/patches, found ${distPatches.length}`);
   assert.ok(fs.existsSync(path.join(ROOT, "dist", "patches", "rnbo_av_synth.rnbopat")));
+  assert.ok(fs.existsSync(path.join(ROOT, "dist", "rnbo", "rnbo-av-worklet.js")));
   assert.ok(fs.existsSync(path.join(ROOT, "dist", "rnbo", "README.md")));
 });

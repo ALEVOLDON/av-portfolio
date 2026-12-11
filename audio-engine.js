@@ -120,11 +120,14 @@ export class GenerativeAudioEngine {
     this.smoothSub = 0;
     this.smoothFm = 0;
 
-    // Optional Cycling '74 RNBO WebAssembly device + DSP mirror state (rnbo_av_synth.rnbopat)
+    // Optional Cycling '74 RNBO WebAssembly device or native AudioWorklet DSP (rnbo_av_synth.rnbopat)
     this.rnboDevice = null;
     this.rnboSetParam = null;
+    this.workletNode = null;
+    this.workletLoaded = false;
+    this.padGainNode = null;
     this.rnboMode = false;
-    this.rnboSource = "off"; // "off" | "wasm" | "mirror"
+    this.rnboSource = "off"; // "off" | "wasm" | "worklet" | "mirror"
     this.rnboParams = {
       base_freq: 55,
       cutoff: 420,
@@ -234,6 +237,7 @@ export class GenerativeAudioEngine {
 
     const padGain = this.ctx.createGain();
     padGain.gain.value = 0.13;
+    this.padGainNode = padGain;
 
     saw1.connect(padFilter);
     saw2.connect(padFilter);
@@ -245,6 +249,46 @@ export class GenerativeAudioEngine {
     lfo.start();
   }
 
+  _setPadMuted(muted) {
+    if (!this.ctx || !this.padGainNode) return;
+    const now = this.ctx.currentTime;
+    this.padGainNode.gain.setTargetAtTime(muted ? 0.0 : 0.13, now, 0.08);
+  }
+
+  async _enableWorkletDsp() {
+    if (!this.ctx.audioWorklet) return false;
+    try {
+      if (!this.workletLoaded) {
+        await this.ctx.audioWorklet.addModule("./rnbo/rnbo-av-worklet.js");
+        this.workletLoaded = true;
+      }
+      if (!this.workletNode) {
+        this.workletNode = new AudioWorkletNode(this.ctx, "rnbo-av-synth", {
+          numberOfInputs: 0,
+          numberOfOutputs: 1,
+          outputChannelCount: [2],
+        });
+        this.workletNode.port.onmessage = (ev) => {
+          const d = ev.data;
+          if (!d) return;
+          this.rnboOutports.amp = d.amp || 0;
+          this.rnboOutports.low = d.low || 0;
+          this.rnboOutports.high = d.high || 0;
+          this.rnboOutports.pulse = d.pulse || 0;
+        };
+      }
+      this.workletNode.connect(this.masterGain);
+      this._setPadMuted(true);
+      this.rnboMode = true;
+      this.rnboSource = "worklet";
+      this._syncAllRnboParams();
+      if (this.onRnboStatusChange) this.onRnboStatusChange("worklet");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async enableRnbo() {
     this._initContext();
     if (this.rnboDevice) {
@@ -252,6 +296,7 @@ export class GenerativeAudioEngine {
       this.rnboSource = "wasm";
       this.rnboDevice.node.connect(this.subBus);
       this.rnboDevice.node.connect(this.fmBus);
+      this._setPadMuted(true);
       this._syncAllRnboParams();
       if (this.onRnboStatusChange) this.onRnboStatusChange("wasm");
       return true;
@@ -261,29 +306,43 @@ export class GenerativeAudioEngine {
         this.rnboOutports[tag] = Math.max(0, Math.min(1, val));
       }
     });
-    if (!loaded) {
-      // Fallback to faithful Web Audio mirror of rnbo_av_synth.rnbopat until patch.export.json is exported
-      this.rnboMode = false;
-      this.rnboSource = "mirror";
-      this._applyRnboMirrorDrone();
-      if (this.onRnboStatusChange) this.onRnboStatusChange("mirror");
-      return false;
+    if (loaded) {
+      this.rnboDevice = loaded.device;
+      this.rnboSetParam = loaded.setParam;
+      this.rnboDevice.node.connect(this.subBus);
+      this.rnboDevice.node.connect(this.fmBus);
+      this._setPadMuted(true);
+      this.rnboMode = true;
+      this.rnboSource = "wasm";
+      this._syncAllRnboParams();
+      if (this.onRnboStatusChange) this.onRnboStatusChange("wasm");
+      return true;
     }
-    this.rnboDevice = loaded.device;
-    this.rnboSetParam = loaded.setParam;
-    this.rnboDevice.node.connect(this.subBus);
-    this.rnboDevice.node.connect(this.fmBus);
-    this.rnboMode = true;
-    this.rnboSource = "wasm";
-    this._syncAllRnboParams();
-    if (this.onRnboStatusChange) this.onRnboStatusChange("wasm");
-    return true;
+
+    // No compiled patch.export.json present -> run sample-accurate AudioWorklet DSP
+    const workletOk = await this._enableWorkletDsp();
+    if (workletOk) return true;
+
+    // Ultimate fallback if AudioWorklet is unavailable
+    this.rnboMode = false;
+    this.rnboSource = "mirror";
+    this._setPadMuted(false);
+    this._applyRnboMirrorDrone();
+    if (this.onRnboStatusChange) this.onRnboStatusChange("mirror");
+    return false;
   }
 
   _syncAllRnboParams() {
-    if (!this.rnboSetParam) return;
-    for (const [k, v] of Object.entries(this.rnboParams)) {
-      this.rnboSetParam(k, v);
+    if (this.rnboSource === "wasm" && this.rnboSetParam) {
+      for (const [k, v] of Object.entries(this.rnboParams)) {
+        this.rnboSetParam(k, v);
+      }
+    } else if (this.rnboSource === "worklet" && this.workletNode && this.ctx) {
+      const now = this.ctx.currentTime;
+      for (const [k, v] of Object.entries(this.rnboParams)) {
+        const param = this.workletNode.parameters.get(k);
+        if (param) param.setTargetAtTime(v, now, 0.03);
+      }
     }
   }
 
@@ -301,8 +360,11 @@ export class GenerativeAudioEngine {
   setRnboParam(name, value) {
     if (!(name in this.rnboParams)) return;
     this.rnboParams[name] = Number(value);
-    if (this.rnboMode && this.rnboSetParam) {
+    if (this.rnboSource === "wasm" && this.rnboSetParam) {
       this.rnboSetParam(name, this.rnboParams[name]);
+    } else if (this.rnboSource === "worklet" && this.workletNode && this.ctx) {
+      const param = this.workletNode.parameters.get(name);
+      if (param) param.setTargetAtTime(this.rnboParams[name], this.ctx.currentTime, 0.03);
     } else if (this.currentTrack === "rnbo_wasm") {
       this._applyRnboMirrorDrone();
       if (name === "rate") {
@@ -314,9 +376,17 @@ export class GenerativeAudioEngine {
   disableRnbo() {
     this.rnboMode = false;
     this.rnboSource = "off";
+    this._setPadMuted(false);
     if (this.rnboDevice) {
       try {
         this.rnboDevice.node.disconnect();
+      } catch {
+        // already disconnected
+      }
+    }
+    if (this.workletNode) {
+      try {
+        this.workletNode.disconnect();
       } catch {
         // already disconnected
       }
@@ -540,10 +610,9 @@ export class GenerativeAudioEngine {
 
   setTempo(ms) {
     this.tempoMs = Math.max(90, Math.min(600, ms));
-    if (this.rnboMode && this.rnboSetParam) {
+    if (this.rnboMode) {
       const hz = Math.max(0.25, Math.min(12, 1000 / this.tempoMs));
-      this.rnboParams.rate = hz;
-      this.rnboSetParam("rate", hz);
+      this.setRnboParam("rate", hz);
     }
     if (this.running) {
       this._scheduleLoop();
