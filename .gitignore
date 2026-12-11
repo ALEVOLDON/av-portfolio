@@ -6,3 +6,7 @@ desktop.ini
 *.swo
 .vscode/
 .idea/
+
+# Dependencies & Vite build output
+node_modules/
+dist/

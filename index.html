@@ -8,14 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
 </head>
 <body>
   <!-- Top Architectural Rail -->
@@ -153,6 +145,10 @@
           <label class="toggle-row">
             <span data-i18n="dockWireframe">Wireframe Shell</span>
             <input id="chkWireframe" type="checkbox" checked />
+          </label>
+          <label class="toggle-row">
+            <span data-i18n="dockBloom">Bloom Post-FX</span>
+            <input id="chkBloom" type="checkbox" checked />
           </label>
         </div>
       </div>

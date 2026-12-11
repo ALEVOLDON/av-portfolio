@@ -1,0 +1,18 @@
+{
+  "name": "av-portfolio",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive Audio-Visual Portfolio for Cycling '74 Max 9 / Jitter (Three.js GLSL + Web Audio / RNBO)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
