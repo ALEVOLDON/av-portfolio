@@ -242,6 +242,28 @@ document.querySelectorAll(".filter-btn").forEach((btn) => {
   });
 });
 
+// Guide / Manual tabs
+document.querySelectorAll(".manual-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const target = tab.dataset.tab;
+    document.querySelectorAll(".manual-tab").forEach((t) => {
+      t.classList.toggle("active", t === tab);
+    });
+    document.querySelectorAll(".manual-panel").forEach((panel) => {
+      panel.classList.toggle("active", panel.dataset.panel === target);
+    });
+  });
+});
+
+// Spacebar shortcut to toggle audio (ignored while interacting with form controls)
+window.addEventListener("keydown", (e) => {
+  if (e.code !== "Space") return;
+  const tag = document.activeElement?.tagName;
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON") return;
+  e.preventDefault();
+  audioToggleBtn.click();
+});
+
 // Portfolio cards "Load to Stage" buttons
 document.querySelectorAll("[data-load-preset]").forEach((btn) => {
   btn.addEventListener("click", () => {

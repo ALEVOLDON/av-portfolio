@@ -29,7 +29,8 @@
     <nav class="nav">
       <a href="#stage" data-i18n="navStage">Сцена</a>
       <a href="#projects" data-i18n="navProjects">Проекты</a>
-      <a href="#pipeline" data-i18n="navPipeline">Max → Web</a>
+      <a href="#guide" data-i18n="navGuide">Руководство</a>
+      <a href="#about" data-i18n="navAbout">О проекте</a>
     </nav>
     <div class="topbar-status">
       <div class="lang-switch" role="group" aria-label="Language">
@@ -679,34 +680,141 @@
       </div>
     </section>
 
-    <!-- Max to Web Pipeline Comparison -->
-    <section id="pipeline" class="section pipeline-section">
+    <!-- Interactive Guide, Capabilities & Technical Docs -->
+    <section id="guide" class="section">
       <div class="section-head">
         <div>
-          <p class="eyebrow" data-i18n="pipelineEyebrow">ARCHITECTURE</p>
-          <h2 data-i18n="pipelineTitle">Как патч из Max 9 переносится на сайт</h2>
+          <p class="eyebrow" data-i18n="guideEyebrow">MANUAL / DOCUMENTATION</p>
+          <h2 data-i18n="guideTitle">Руководство и возможности</h2>
+        </div>
+        <div class="manual-tabs" role="tablist" aria-label="Разделы документации" data-i18n-aria="ariaManualTabs">
+          <button class="manual-tab active" data-tab="quickstart" data-i18n="tabQuickstart" type="button">01 · Быстрый старт</button>
+          <button class="manual-tab" data-tab="capabilities" data-i18n="tabCapabilities" type="button">02 · Возможности</button>
+          <button class="manual-tab" data-tab="docs" data-i18n="tabDocs" type="button">03 · Max 9 / RNBO</button>
         </div>
       </div>
-      <div class="pipeline-grid">
-        <div class="pipe-card">
-          <div class="pipe-num">01</div>
-          <h3 data-i18n="pipe1Title">Геометрия</h3>
-          <p data-i18n-html="pipe1Desc"><code>jit.geom.shape</code> + <code>waves</code> + <code>twist</code> + <code>dimples</code> → в браузере это вершинная деформация в <strong>Three.js</strong> на 60 FPS.</p>
+
+      <!-- Tab 01: Quick Start -->
+      <div class="manual-panel active" data-panel="quickstart">
+        <div class="pipeline-grid">
+          <div class="pipe-card">
+            <div class="pipe-num">STEP 01</div>
+            <h3 data-i18n="qs1Title">Запусти звук и сцену</h3>
+            <p data-i18n-html="qs1Desc">Нажми <strong>«Включить звук»</strong> вверху экрана. Веб-синтезатор сразу оживит 3D-геометрию и 1px-осциллограф <code>SCOPE~</code>.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">STEP 02</div>
+            <h3 data-i18n="qs2Title">Выбирай патчи и мелодии</h3>
+            <p data-i18n-html="qs2Desc">Переключай любые из <strong>16 сцен</strong> и <strong>7 аудио-движков</strong> (включая <code>RNBO AudioWorklet</code>) в панели <code>INSPECTOR</code> или с карточек архива.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">STEP 03</div>
+            <h3 data-i18n="qs3Title">Управляй в реальном времени</h3>
+            <p data-i18n-html="qs3Desc">Тяни фейдеры <code>Wave Freq</code>, <code>Twist</code>, <code>Dimples</code>, <code>Roughness</code> и <code>Tempo</code>, переключай <code>Wireframe</code> и <code>Bloom Post-FX</code>.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">STEP 04</div>
+            <h3 data-i18n="qs4Title">Скачивай исходники Max 9</h3>
+            <p data-i18n-html="qs4Desc">У каждой работы есть кнопка <code>.maxpat</code> — открой файл напрямую в <strong>Cycling '74 Max 9</strong>, чтобы разобрать или доработать оригинальный патч.</p>
+          </div>
         </div>
-        <div class="pipe-card">
-          <div class="pipe-num">02</div>
-          <h3 data-i18n="pipe2Title">Синтез звука</h3>
-          <p data-i18n-html="pipe2Desc"><code>cycle~</code>, <code>saw~</code>, <code>lores~</code>, <code>tapin~/tapout~</code> → на сайте работает через <strong>Web Audio API</strong> (или <strong>Tone.js</strong> / <strong>RNBO</strong>).</p>
+        <div class="controls-strip">
+          <div class="control-chip"><span class="kbd">LMB DRAG</span><span data-i18n="ctrlOrbit">Вращение камеры</span></div>
+          <div class="control-chip"><span class="kbd">SCROLL</span><span data-i18n="ctrlZoom">Приближение / зум</span></div>
+          <div class="control-chip"><span class="kbd">SPACE</span><span data-i18n="ctrlSpace">Старт / стоп звука</span></div>
+          <div class="control-chip"><span class="kbd">RU / EN</span><span data-i18n="ctrlLang">Переключение языка</span></div>
         </div>
-        <div class="pipe-card">
-          <div class="pipe-num">03</div>
-          <h3 data-i18n="pipe3Title">Аудио → 3D связь</h3>
-          <p data-i18n-html="pipe3Desc"><code>peakamp~</code> + <code>scale</code> + <code>slide</code> → в вебе это <code>AnalyserNode</code> со сглаживанием, который качает волны и свечение.</p>
+      </div>
+
+      <!-- Tab 02: Capabilities -->
+      <div class="manual-panel" data-panel="capabilities">
+        <div class="spec-grid">
+          <div class="pipe-card">
+            <div class="pipe-num">GPU / GLSL</div>
+            <h3 data-i18n="cap1Title">Шейдерная деформация</h3>
+            <p data-i18n-html="cap1Desc">Волны, скручивание, вмятины, облако из <strong>24 000 точек</strong>, ландшафт <strong>64×64</strong> и видеосинтез <code>VSynth 03</code> считаются на GPU через GLSL.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">POST-FX</div>
+            <h3 data-i18n="cap2Title">Адаптивный Bloom</h3>
+            <p data-i18n-html="cap2Desc">Конвейер <code>EffectComposer → UnrealBloomPass → OutputPass</code> мягко подсвечивает яркие грани и автоматически отключается на мобильных для экономии батареи.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">AUDIO / DSP</div>
+            <h3 data-i18n="cap3Title">7 генеративных движков</h3>
+            <p data-i18n-html="cap3Desc">6 музыкальных Web Audio синтезаторов (Dorian, C Minor Synthwave, Deep Dub, Ambient, Lydian, Phrygian) + по-сэмпловый <code>AudioWorklet</code> на базе <code>rnbo_av_synth.rnbopat</code>.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">MOD BUS</div>
+            <h3 data-i18n="cap4Title">Аудио-реактивность 60 Гц</h3>
+            <p data-i18n-html="cap4Desc">Шина <code>low / high / amp / pulse</code> и двойной RMS-анализатор (<code>fftSize = 1024</code>) с плавным демпфированием исключают дёргания модели.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">MAX 9 ARCHIVE</div>
+            <h3 data-i18n="cap5Title">16 исходных патчей</h3>
+            <p data-i18n-html="cap5Desc">Полная коллекция валидированных <code>.maxpat</code> и <code>.rnbopat</code> файлов с фильтрацией по категориям: Geometry, Swarms, Particles, Terrain/FX и RNBO DSP.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">PORTABLE</div>
+            <h3 data-i18n="cap6Title">Двойной режим запуска</h3>
+            <p data-i18n-html="cap6Desc">Собирается локально в автономный бандл через <strong>Vite</strong> (без CDN) и одновременно открывается напрямую через статический сервер благодаря fallback <code>importmap</code>.</p>
+          </div>
         </div>
-        <div class="pipe-card">
-          <div class="pipe-num">04</div>
-          <h3 data-i18n="pipe4Title">Публикация</h3>
-          <p data-i18n-html="pipe4Desc">Статическая папка без бэкенда — деплоится бесплатно за 1 минуту на <strong>Vercel</strong>, <strong>Netlify</strong> или <strong>GitHub Pages</strong>.</p>
+      </div>
+
+      <!-- Tab 03: Max 9 / RNBO Technical Docs -->
+      <div class="manual-panel" data-panel="docs">
+        <div class="pipeline-grid">
+          <div class="pipe-card">
+            <div class="pipe-num">01</div>
+            <h3 data-i18n="pipe1Title">Геометрия</h3>
+            <p data-i18n-html="pipe1Desc"><code>jit.geom.shape</code> + <code>waves</code> + <code>twist</code> + <code>dimples</code> → в браузере это GPU-деформация в <strong>Three.js / GLSL</strong> на 60 FPS.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">02</div>
+            <h3 data-i18n="pipe2Title">Синтез звука</h3>
+            <p data-i18n-html="pipe2Desc"><code>cycle~</code>, <code>saw~</code>, <code>lores~</code>, <code>svf~</code>, <code>delay~</code>, <code>tanh~</code> → работает через <strong>Web Audio API</strong>, <strong>AudioWorklet</strong> или экспорт <strong>RNBO WASM</strong>.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">03</div>
+            <h3 data-i18n="pipe3Title">Аудио → 3D связь</h3>
+            <p data-i18n-html="pipe3Desc"><code>peakamp~</code> / <code>outport low high pulse</code> → в вебе это <code>AnalyserNode</code> и 60 Гц шина <code>port.postMessage</code>, управляющие шейдерами.</p>
+          </div>
+          <div class="pipe-card">
+            <div class="pipe-num">04</div>
+            <h3 data-i18n="pipe4Title">Запуск в Max 9</h3>
+            <p data-i18n-html="pipe4Desc">Откройте любой скачанный <code>.maxpat</code> в <strong>Cycling '74 Max 9</strong> (GL3 + встроенный пакет <em>Jitter Tools</em>) и включите DSP через <code>ezdac~</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section about-section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-i18n="aboutEyebrow">ABOUT / LAB MANIFESTO</p>
+          <h2 data-i18n="aboutTitle">О проекте AV // LAB</h2>
+        </div>
+      </div>
+      <div class="about-grid">
+        <div class="about-copy">
+          <p data-i18n-html="aboutLead">
+            <strong>AV // LAB</strong> — это интерактивная лаборатория и открытое портфолио аудио-визуальных систем, созданных в <strong>Cycling '74 Max 9 / Jitter / RNBO</strong> и перенесённых в браузер.
+          </p>
+          <p data-i18n-html="aboutBody">
+            Главная идея проекта — показать процедурную 3D-графику и генеративный звук не в виде статичных видеороликов, а как живой инструмент, который можно покрутить, послушать, настроить в реальном времени и скачать в виде исходного патча <code>.maxpat</code>.
+          </p>
+          <p data-i18n-html="aboutDesign">
+            Интерфейс сознательно выдержан в эстетике <strong>Hardware Monochrome</strong> (в духе студийного оборудования и Max Inspector), чтобы единственным источником цвета и динамики оставалась сама 3D-инсталляция.
+          </p>
+        </div>
+        <div class="spec-table">
+          <div class="spec-row"><span data-i18n="specEngine">3D-ДВИЖОК</span><span>Three.js · GLSL · UnrealBloomPass</span></div>
+          <div class="spec-row"><span data-i18n="specAudio">АУДИО / DSP</span><span>Web Audio · AudioWorklet · RNBO WASM</span></div>
+          <div class="spec-row"><span data-i18n="specModes">РЕЖИМЫ СЦЕНЫ</span><span>8 WebGL Modes · 16 Presets</span></div>
+          <div class="spec-row"><span data-i18n="specArchive">АРХИВ MAX 9</span><span>16 .maxpat · 1 .rnbopat</span></div>
+          <div class="spec-row"><span data-i18n="specBuild">СБОРКА И ТЕСТЫ</span><span>Vite 6 · Node Test · Playwright E2E</span></div>
         </div>
       </div>
     </section>
