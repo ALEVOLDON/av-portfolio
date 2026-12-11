@@ -21,25 +21,23 @@ The site runs 100% client-side with zero build step or backend: the hero stage r
 
 ## Quick Start
 
-Because the app uses native ES modules (`<script type="module">`) and an `importmap`, serve it over HTTP rather than opening `index.html` via `file://`.
-
-### Option 1: Python (recommended)
+Install dependencies once and run the local Vite dev server (bundles Three.js locally with zero CDN dependency):
 
 ```bash
-python -m http.server 8080
+npm install
+npm run dev
 ```
 
-Open `http://localhost:8080` in your browser.
-
-### Option 2: Node.js
+Build an optimized static production bundle into `dist/` (automatically copies `patches/` and `rnbo/`):
 
 ```bash
-npx serve .
+npm run build
+npm run preview
 ```
 
-### Option 3: VS Code
+### RNBO WebAssembly (Optional)
 
-Install the **Live Server** extension and click **Go Live** on `index.html`.
+To run compiled Max 9 `rnbo~` DSP directly in the browser, drop your exported `patch.export.json` into `rnbo/` — see [rnbo/README.md](./rnbo/README.md).
 
 ---
 

@@ -21,25 +21,23 @@
 
 ## Быстрый старт
 
-Поскольку проект использует ES-модули (`<script type="module">`) и `importmap`, открывайте его через локальный HTTP-сервер (не через `file://`).
-
-### Вариант 1: Python (рекомендуется)
+Установите зависимости один раз и запустите локальный сервер Vite (Three.js бандлится локально, без зависимости от CDN):
 
 ```bash
-python -m http.server 8080
+npm install
+npm run dev
 ```
 
-Откройте в браузере: `http://localhost:8080`
-
-### Вариант 2: Node.js
+Сборка оптимизированного статического бандла в `dist/` (автоматически копирует `patches/` и `rnbo/`):
 
 ```bash
-npx serve .
+npm run build
+npm run preview
 ```
 
-### Вариант 3: VS Code
+### RNBO WebAssembly (опционально)
 
-Установите расширение **Live Server** и нажмите **Go Live** на `index.html`.
+Чтобы запускать скомпилированный DSP из Max 9 (`rnbo~`) прямо в браузере, поместите экспортированный `patch.export.json` в папку `rnbo/` — подробности в [rnbo/README.md](./rnbo/README.md).
 
 ---
 

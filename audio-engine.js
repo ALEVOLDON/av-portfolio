@@ -9,6 +9,8 @@
  * - cyber_glitch: D Phrygian dark acid bass + metallic FM percussion (terrain_04 / vsynth_03 / glitch)
  */
 
+import { loadRnboDevice } from "./rnbo-loader.js";
+
 function mtof(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
@@ -108,6 +110,11 @@ export class GenerativeAudioEngine {
 
     this.smoothSub = 0;
     this.smoothFm = 0;
+
+    // Optional Cycling '74 RNBO WebAssembly device
+    this.rnboDevice = null;
+    this.rnboParams = null;
+    this.rnboMode = false;
   }
 
   _initContext() {
@@ -220,7 +227,47 @@ export class GenerativeAudioEngine {
     lfo.start();
   }
 
+  async enableRnbo() {
+    this._initContext();
+    if (this.rnboDevice) {
+      this.rnboMode = true;
+      this.rnboDevice.node.connect(this.subBus);
+      this.rnboDevice.node.connect(this.fmBus);
+      return true;
+    }
+    const loaded = await loadRnboDevice(this.ctx);
+    if (!loaded) return false;
+    this.rnboDevice = loaded.device;
+    this.rnboParams = loaded.parameters;
+    this.rnboDevice.node.connect(this.subBus);
+    this.rnboDevice.node.connect(this.fmBus);
+    this.rnboMode = true;
+    return true;
+  }
+
+  disableRnbo() {
+    this.rnboMode = false;
+    if (this.rnboDevice) {
+      try {
+        this.rnboDevice.node.disconnect();
+      } catch {
+        // already disconnected
+      }
+    }
+  }
+
   setTrack(trackId) {
+    if (trackId === "rnbo_wasm") {
+      this.currentTrack = "rnbo_wasm";
+      this.enableRnbo().then((ok) => {
+        if (!ok) {
+          this.rnboMode = false;
+          this.currentTrack = "crystal_fm";
+        }
+      });
+      return;
+    }
+    this.disableRnbo();
     if (!TRACKS[trackId]) return;
     this.currentTrack = trackId;
     this.stepIndex = 0;
@@ -335,7 +382,7 @@ export class GenerativeAudioEngine {
   }
 
   _triggerStep() {
-    if (!this.running || !this.ctx) return;
+    if (!this.running || !this.ctx || this.rnboMode) return;
     const now = this.ctx.currentTime;
     const track = TRACKS[this.currentTrack] || TRACKS.crystal_fm;
     const step = this.stepIndex++;
