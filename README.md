@@ -2,7 +2,11 @@
 
 # AV // LAB — Interactive Audio-Visual Portfolio
 
-An interactive audio-visual web portfolio for **Cycling '74 Max 9 / Jitter** patches, adapted for the browser with **Three.js (WebGL)** and the **Web Audio API**.
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-f4f4f5?style=flat-square&logo=github)](https://alevoldon.github.io/av-portfolio/)
+
+![AV // LAB — Hardware Monochrome WebGL Stage Preview](./docs/preview.png)
+
+An interactive audio-visual web portfolio for **Cycling '74 Max 9 / Jitter / RNBO** patches, adapted for the browser with **Three.js (GLSL)**, **Web Audio API**, and **AudioWorklet**.
 
 The site runs 100% client-side with zero build step or backend: the hero stage renders procedural 3D sculptures, instanced cube swarms, point clouds, attractor particle systems, wireframe terrains, and a GPU shader video synthesizer in real time, synced to a generative synthesizer.
 

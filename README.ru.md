@@ -2,7 +2,11 @@
 
 # AV // LAB — Интерактивное аудио-визуальное портфолио
 
-Интерактивное аудио-визуальное веб-портфолио для патчей **Cycling '74 Max 9 / Jitter**, перенесённое в браузер на **Three.js (WebGL)** и **Web Audio API**.
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-f4f4f5?style=flat-square&logo=github)](https://alevoldon.github.io/av-portfolio/)
+
+![AV // LAB — Превью интерактивной WebGL-сцены](./docs/preview.png)
+
+Интерактивное аудио-визуальное веб-портфолио для патчей **Cycling '74 Max 9 / Jitter / RNBO**, перенесённое в браузер на **Three.js (GLSL)**, **Web Audio API** и **AudioWorklet**.
 
 Проект работает полностью на клиенте без сборки и бэкенда: на главной сцене в реальном времени рендерятся процедурные 3D-скульптуры, рои кубов, облака точек, системы частиц, wireframe-ландшафты и GPU-видеосинтезатор, синхронизированные с генеративным синтезатором.
 
