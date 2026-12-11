@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AV LAB — Interactive Audio-Visual Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>AV // LAB</span>
+    </div>
+    <nav class="nav">
+      <a href="#stage">Live Stage</a>
+      <a href="#projects">Projects</a>
+      <a href="#pipeline">Max → Web</a>
+    </nav>
+    <div class="topbar-status">
+      <span class="badge" id="fpsBadge">60 FPS</span>
+      <span class="badge badge-accent" id="audioBadge">AUDIO OFF</span>
+    </div>
+  </header>
+
+  <!-- Interactive 3D Hero Stage -->
+  <section id="stage" class="hero">
+    <canvas id="glCanvas"></canvas>
+
+    <!-- Overlay Header -->
+    <div class="hero-copy">
+      <p class="eyebrow">REAL-TIME PROCEDURAL 3D + GENERATIVE SYNTHESIS</p>
+      <h1>Jitter Geometry<br /><span class="gradient-text">in the Browser</span></h1>
+      <p class="subtitle">
+        Интерактивная веб-версия патча из Max 9: процедурная деформация меша (Waves + Twist + Dimples)
+        и генеративный FM/Sub-Bass синтезатор работают в реальном времени на Three.js и Web Audio API.
+      </p>
+      <div class="hero-actions">
+        <button id="audioToggleBtn" class="btn btn-primary">
+          <span class="btn-icon">▶</span>
+          <span class="btn-label">Включить звук и реактив</span>
+        </button>
+        <a href="#projects" class="btn btn-ghost">Смотреть проекты ↓</a>
+      </div>
+    </div>
+
+    <!-- Live Spectrum Mini-Bar -->
+    <div class="spectrum-wrap">
+      <canvas id="spectrumCanvas" width="220" height="44"></canvas>
+      <div class="hint-orbit">🖱 Тяни мышью для вращения · Колёсико — зум</div>
+    </div>
+
+    <!-- Floating Glass Control Panel -->
+    <aside class="control-dock">
+      <div class="dock-header">
+        <span>LIVE CONTROLS</span>
+        <button id="dockCollapseBtn" class="icon-btn" title="Свернуть/развернуть">−</button>
+      </div>
+      <div class="dock-body" id="dockBody">
+        <div class="section-label">Активная сцена (16 патчей)</div>
+        <select id="sceneSelect" class="scene-select" aria-label="Выбор 3D-сцены">
+          <optgroup label="Geometry &amp; Sculptures">
+            <option value="cyber_crystal" selected>Cyber Crystal Sculpture</option>
+            <option value="neon_torus">Neon Torus Resonance</option>
+            <option value="liquid_gold">Liquid Gold Monograph</option>
+            <option value="glitch_monolith">Glitch Monolith</option>
+            <option value="zen_porcelain">Zen Porcelain</option>
+            <option value="obsidian_torus">Obsidian Torus (v2)</option>
+            <option value="organic_matter">Organic Matter (jit.gen)</option>
+            <option value="jitter_kinetic_av">Jitter Kinetic AV</option>
+          </optgroup>
+          <optgroup label="3D Swarms">
+            <option value="jitter_swarm_01">Jitter Swarm 01</option>
+            <option value="jitter_swarm_02_pro">Jitter Swarm 02 Pro</option>
+            <option value="jitter_swarm_03_ultimate">Jitter Swarm 03 Ultimate</option>
+            <option value="jitter_swarm_pure">Jitter Swarm Pure</option>
+          </optgroup>
+          <optgroup label="Particles &amp; Point Clouds">
+            <option value="jitter_pointcloud_02">Jitter Pointcloud 02 (6000 pts)</option>
+            <option value="particle_field">Particle Field (3 Attractors)</option>
+          </optgroup>
+          <optgroup label="Terrain &amp; GPU Video Synth">
+            <option value="jitter_terrain_04">Jitter Terrain 04 (Wireframe + CRT)</option>
+            <option value="jitter_vsynth_03">Jitter VSynth 03 (GPU Shader)</option>
+          </optgroup>
+        </select>
+
+        <div class="preset-grid" id="presetGrid">
+          <button class="preset-btn active" data-preset="cyber_crystal">Cyber Crystal</button>
+          <button class="preset-btn" data-preset="jitter_swarm_03_ultimate">Swarm 03</button>
+          <button class="preset-btn" data-preset="particle_field">Particle Field</button>
+          <button class="preset-btn" data-preset="jitter_vsynth_03">VSynth 03</button>
+        </div>
+
+        <div class="section-label">Параметры геометрии и звука</div>
+        <div class="slider-row">
+          <label>Wave Freq <span id="valWaveFreq">2.8</span></label>
+          <input id="slWaveFreq" type="range" min="0.8" max="7.5" step="0.1" value="2.8" />
+        </div>
+        <div class="slider-row">
+          <label>Twist <span id="valTwist">0.35</span></label>
+          <input id="slTwist" type="range" min="0.0" max="2.8" step="0.05" value="0.35" />
+        </div>
+        <div class="slider-row">
+          <label>Dimples <span id="valDimples">0.12</span></label>
+          <input id="slDimples" type="range" min="0.0" max="0.45" step="0.01" value="0.12" />
+        </div>
+        <div class="slider-row">
+          <label>Roughness <span id="valRoughness">0.22</span></label>
+          <input id="slRoughness" type="range" min="0.05" max="0.85" step="0.01" value="0.22" />
+        </div>
+        <div class="slider-row">
+          <label>Tempo (ms) <span id="valTempo">220</span></label>
+          <input id="slTempo" type="range" min="110" max="460" step="5" value="220" />
+        </div>
+
+        <label class="toggle-row">
+          <input id="chkWireframe" type="checkbox" checked />
+          <span>Голографическая сетка (Wireframe Shell)</span>
+        </label>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Projects Portfolio Section -->
+  <main class="content">
+    <section id="projects" class="section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">PORTFOLIO SHOWCASE</p>
+          <h2>Аудио-визуальные проекты</h2>
+        </div>
+        <p class="section-desc">
+          Коллекция из 15 аудио-визуальных патчей Max 9 / Jitter. Нажми <strong>«На сцену ↑»</strong> у любой работы,
+          чтобы загрузить её интерактивную WebGL-версию наверху, или скачай исходный <code>.maxpat</code>.
+        </p>
+      </div>
+
+      <div class="filter-bar" id="filterBar" role="tablist" aria-label="Фильтр проектов">
+        <button class="filter-btn active" data-filter="all">Все (15)</button>
+        <button class="filter-btn" data-filter="geometry">Geometry &amp; Sculptures (7)</button>
+        <button class="filter-btn" data-filter="swarm">3D Swarms (4)</button>
+        <button class="filter-btn" data-filter="particles">Particles &amp; Clouds (2)</button>
+        <button class="filter-btn" data-filter="video">Terrain &amp; Video Synth (2)</button>
+      </div>
+
+      <div class="cards-grid" id="cardsGrid">
+        <article class="card" data-category="geometry">
+          <div class="card-thumb thumb-cyan">
+            <span class="card-tag">LIVE WEBGL + MAX 9</span>
+            <div class="card-glyph">◇</div>
+          </div>
+          <div class="card-body">
+            <h3>Cyber Crystal Sculpture</h3>
+            <p>Процедурная икосфера с радиальными волнами от саб-баса, кристальными гранями от FM-синта и голографической оболочкой.</p>
+            <div class="card-meta">
+              <span>jit.geom.waves</span>
+              <span>Three.js</span>
+              <span>FM Synth</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="cyber_crystal">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/cyber_crystal.maxpat" download="cyber_crystal.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="geometry">
+          <div class="card-thumb thumb-magenta">
+            <span class="card-tag">LIVE WEBGL + OSC</span>
+            <div class="card-glyph">◎</div>
+          </div>
+          <div class="card-body">
+            <h3>Neon Torus Resonance</h3>
+            <p>Скрученный тор с быстрым темпом 165 мс, неоновым PBR-свечением и агрессивным сдвигом фазы волн в такт арпеджио.</p>
+            <div class="card-meta">
+              <span>jit.geom.twist</span>
+              <span>PBR</span>
+              <span>Stereo Delay</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="neon_torus">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/neon_torus.maxpat" download="neon_torus.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="geometry">
+          <div class="card-thumb thumb-gold">
+            <span class="card-tag">GENERATIVE AMBIENT</span>
+            <div class="card-glyph">◉</div>
+          </div>
+          <div class="card-body">
+            <h3>Liquid Gold Monograph</h3>
+            <p>Медленная органическая сфера из жидкого металла под глубокий дрон-пэд с плавной модуляцией фильтра.</p>
+            <div class="card-meta">
+              <span>Metalness 0.85</span>
+              <span>Drone Pad</span>
+              <span>LFO Filter</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="liquid_gold">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/liquid_gold.maxpat" download="liquid_gold.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="geometry">
+          <div class="card-thumb thumb-emerald">
+            <span class="card-tag">GLITCH / EXPERIMENTAL</span>
+            <div class="card-glyph">▣</div>
+          </div>
+          <div class="card-body">
+            <h3>Glitch Monolith</h3>
+            <p>Высокочастотная деформация куба с сильным скручиванием и быстрыми перкуссионными FM-импульсами.</p>
+            <div class="card-meta">
+              <span>High Freq Waves</span>
+              <span>Wireframe</span>
+              <span>130 ms</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="glitch_monolith">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/glitch_monolith.maxpat" download="glitch_monolith.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="geometry">
+          <div class="card-thumb thumb-obsidian">
+            <span class="card-tag">MAX 9 + BLENDER</span>
+            <div class="card-glyph">❂</div>
+          </div>
+          <div class="card-body">
+            <h3>Obsidian Torus v2</h3>
+            <p>Тёмный глянцевый тор с внутренним икосаэдром, распределёнными кристаллическими элементами и сопутствующей Blender-сценой.</p>
+            <div class="card-meta">
+              <span>jit.geom.distribute</span>
+              <span>dimples + twist</span>
+              <span>Blender</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="obsidian_torus">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/obsidian_torus_v2.maxpat" download="obsidian_torus_v2.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="geometry">
+          <div class="card-thumb thumb-teal">
+            <span class="card-tag">JIT.GEN + PBR</span>
+            <div class="card-glyph">◌</div>
+          </div>
+          <div class="card-body">
+            <h3>Organic Matter</h3>
+            <p>Процедурно деформируемая органическая сфера в <code>jit.gen</code> с PBR-материалом и неоновым трёхточечным освещением (Cyan / Violet / Magenta).</p>
+            <div class="card-meta">
+              <span>jit.gen</span>
+              <span>jit.gl.pbr</span>
+              <span>3-Point Neon</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="organic_matter">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/organic_matter.maxpat" download="organic_matter.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="geometry">
+          <div class="card-thumb thumb-indigo">
+            <span class="card-tag">HYBRID KINETIC AV</span>
+            <div class="card-glyph">❖</div>
+          </div>
+          <div class="card-body">
+            <h3>Jitter Kinetic AV</h3>
+            <p>Гибридная кинетическая система: центральная half-edge икосфера, орбитальный массив кубов на <code>jit.expr</code>, окружение и MSP-движок.</p>
+            <div class="card-meta">
+              <span>jit.geom.waves</span>
+              <span>jit.expr</span>
+              <span>gl.environment</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="jitter_kinetic_av">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/jitter_kinetic_av.maxpat" download="jitter_kinetic_av.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="swarm">
+          <div class="card-thumb thumb-cyan">
+            <span class="card-tag">3D SWARM · 20×20</span>
+            <div class="card-glyph">⊞</div>
+          </div>
+          <div class="card-body">
+            <h3>Jitter Swarm 01</h3>
+            <p>Аудиореактивный 3D-рой кубов на базе <code>jit.bfg</code> (simplex noise 20×20), <code>jit.gl.multiple</code>, PBR/IBL освещения и MSP-синтезатора.</p>
+            <div class="card-meta">
+              <span>jit.bfg</span>
+              <span>jit.gl.multiple</span>
+              <span>svf~ / lores~</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="jitter_swarm_01">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/jitter_swarm_01_fixed.maxpat" download="jitter_swarm_01_fixed.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="swarm">
+          <div class="card-thumb thumb-rose">
+            <span class="card-tag">3D SWARM · PRO</span>
+            <div class="card-glyph">◈</div>
+          </div>
+          <div class="card-body">
+            <h3>Jitter Swarm 02 Pro</h3>
+            <p>Продвинутая версия 3D-роя с многоисточниковым неоновым освещением (directional + два point света) и расширенным MSP-трактом.</p>
+            <div class="card-meta">
+              <span>Multi-Light</span>
+              <span>jit.expr</span>
+              <span>sig~ / svf~</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="jitter_swarm_02_pro">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/jitter_swarm_02_pro.maxpat" download="jitter_swarm_02_pro.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="swarm">
+          <div class="card-thumb thumb-violet">
+            <span class="card-tag">SWARM + GPU FX</span>
+            <div class="card-glyph">✦</div>
+          </div>
+          <div class="card-body">
+            <h3>Jitter Swarm 03 Ultimate</h3>
+            <p>Комплексная сцена: 3D-рой вокруг half-edge ядра, GPU-постобработка (<code>tiltshift</code>, <code>jit.fx.wake</code>) и MSP-синтез с <code>tanh~</code> сатурацией.</p>
+            <div class="card-meta">
+              <span>jit.fx.wake</span>
+              <span>tiltshift</span>
+              <span>tanh~</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="jitter_swarm_03_ultimate">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/jitter_swarm_03_ultimate.maxpat" download="jitter_swarm_03_ultimate.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="swarm">
+          <div class="card-thumb thumb-slate">
+            <span class="card-tag">MINIMAL SWARM</span>
+            <div class="card-glyph">▦</div>
+          </div>
+          <div class="card-body">
+            <h3>Jitter Swarm Pure</h3>
+            <p>Облегчённая «чистая» версия 3D-роя 16×16 на базе <code>noise.simplex</code>, <code>jit.expr</code> и минималистичного MSP-синтезатора (<code>tri~</code>, <code>saw~</code>, <code>tanh~</code>).</p>
+            <div class="card-meta">
+              <span>16×16 Simplex</span>
+              <span>jit.gl.gridshape</span>
+              <span>tri~ / saw~</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="jitter_swarm_pure">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/jitter_swarm_pure.maxpat" download="jitter_swarm_pure.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="particles">
+          <div class="card-thumb thumb-teal">
+            <span class="card-tag">6000 POINTS</span>
+            <div class="card-glyph">⁙</div>
+          </div>
+          <div class="card-body">
+            <h3>Jitter Pointcloud 02</h3>
+            <p>Генеративное облако из 6000 точек на поверхности деформированного тора с аддитивным рендером и MSP-синтезом.</p>
+            <div class="card-meta">
+              <span>jit.geom.distribute</span>
+              <span>topoints</span>
+              <span>Additive GL</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="jitter_pointcloud_02">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/jitter_pointcloud_02.maxpat" download="jitter_pointcloud_02.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="particles">
+          <div class="card-thumb thumb-violet">
+            <span class="card-tag">PARTICLE SYSTEM</span>
+            <div class="card-glyph">✧</div>
+          </div>
+          <div class="card-body">
+            <h3>Particle Field</h3>
+            <p>Интерактивная 3D-система частиц (1000–5000 сфер) с 3 орбитальными аттракторами, турбулентностью, <code>jit.fx.wake</code> и <code>bloom-hq</code>.</p>
+            <div class="card-meta">
+              <span>jit.gen codebox</span>
+              <span>3 Attractors</span>
+              <span>bloom-hq</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="particle_field">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/particle_field.maxpat" download="particle_field.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="video">
+          <div class="card-thumb thumb-emerald">
+            <span class="card-tag">WIREFRAME + CRT</span>
+            <div class="card-glyph">⛰</div>
+          </div>
+          <div class="card-body">
+            <h3>Jitter Terrain 04</h3>
+            <p>Аудиореактивный 3D-ландшафт 48×48 в стиле wireframe (<code>quad_grid</code>) с захватом в <code>gl.node</code>, <code>jit.fx.crt</code> и <code>pixelsorting</code>.</p>
+            <div class="card-meta">
+              <span>48×48 Quad Grid</span>
+              <span>jit.fx.crt</span>
+              <span>pixelsorting</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="jitter_terrain_04">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/jitter_terrain_04.maxpat" download="jitter_terrain_04.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-category="video">
+          <div class="card-thumb thumb-neon">
+            <span class="card-tag">GPU VIDEO SYNTH</span>
+            <div class="card-glyph">▤</div>
+          </div>
+          <div class="card-body">
+            <h3>Jitter VSynth 03</h3>
+            <p>Шейдерный видеосинтезатор целиком на GPU: <code>distorted.simplex</code>, цепочка <code>ameba</code> → <code>sobel</code> → <code>wake</code> → <code>hue</code> и <code>bloom-hq</code>.</p>
+            <div class="card-meta">
+              <span>jit.gl.bfg</span>
+              <span>sobel + ameba</span>
+              <span>GLSL Shader</span>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-card" data-load-preset="jitter_vsynth_03">На сцену ↑</button>
+              <a class="btn btn-download" href="./patches/jitter_vsynth_03.maxpat" download="jitter_vsynth_03.maxpat">⬇ .maxpat</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Max to Web Pipeline Comparison -->
+    <section id="pipeline" class="section pipeline-section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">ARCHITECTURE</p>
+          <h2>Как патч из Max 9 переносится на сайт</h2>
+        </div>
+      </div>
+      <div class="pipeline-grid">
+        <div class="pipe-card">
+          <div class="pipe-num">01</div>
+          <h3>Геометрия</h3>
+          <p><code>jit.geom.shape</code> + <code>waves</code> + <code>twist</code> + <code>dimples</code> → в браузере это вершинная деформация в <strong>Three.js</strong> на 60 FPS.</p>
+        </div>
+        <div class="pipe-card">
+          <div class="pipe-num">02</div>
+          <h3>Синтез звука</h3>
+          <p><code>cycle~</code>, <code>saw~</code>, <code>lores~</code>, <code>tapin~/tapout~</code> → на сайте работает через <strong>Web Audio API</strong> (или <strong>Tone.js</strong> / <strong>RNBO</strong>).</p>
+        </div>
+        <div class="pipe-card">
+          <div class="pipe-num">03</div>
+          <h3>Аудио → 3D связь</h3>
+          <p><code>peakamp~</code> + <code>scale</code> + <code>slide</code> → в вебе это <code>AnalyserNode</code> со сглаживанием, который качает волны и свечение.</p>
+        </div>
+        <div class="pipe-card">
+          <div class="pipe-num">04</div>
+          <h3>Публикация</h3>
+          <p>Статическая папка без бэкенда — деплоится бесплатно за 1 минуту на <strong>Vercel</strong>, <strong>Netlify</strong> или <strong>GitHub Pages</strong>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>AV // LAB — WebGL + Web Audio Prototype</span>
+    <span>Built alongside Cycling '74 Max 9.2 Jitter Geometry</span>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
