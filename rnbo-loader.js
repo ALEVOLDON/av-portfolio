@@ -34,18 +34,30 @@ function loadScript(src) {
  */
 export async function loadRnboDevice(
   audioContext,
-  patchUrl = "./rnbo/patch.export.json",
+  manifestUrl = "./rnbo/manifest.json",
   onOutport = null
 ) {
-  let response;
+  let patchUrl = "./rnbo/patch.export.json";
   try {
-    response = await fetch(patchUrl, { cache: "no-store" });
+    const manifestRes = await fetch(manifestUrl, { cache: "no-store" });
+    if (!manifestRes.ok) return null;
+    const ct = manifestRes.headers.get("content-type") || "";
+    if (!ct.includes("json")) return null;
+    const manifest = await manifestRes.json();
+    if (!manifest?.wasmExport) return null;
+    if (manifest.patchUrl) patchUrl = manifest.patchUrl;
   } catch {
     return null;
   }
-  if (!response.ok) return null;
 
-  const patcher = await response.json();
+  let patcher;
+  try {
+    const response = await fetch(patchUrl, { cache: "no-store" });
+    if (!response.ok) return null;
+    patcher = await response.json();
+  } catch {
+    return null;
+  }
   const rnboVersion = patcher?.desc?.meta?.rnboversion;
   if (!rnboVersion) {
     throw new Error("Invalid RNBO patch.export.json: missing desc.meta.rnboversion");

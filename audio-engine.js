@@ -284,7 +284,8 @@ export class GenerativeAudioEngine {
       this._syncAllRnboParams();
       if (this.onRnboStatusChange) this.onRnboStatusChange("worklet");
       return true;
-    } catch {
+    } catch (err) {
+      console.warn("AudioWorklet fallback:", err);
       return false;
     }
   }
@@ -301,7 +302,7 @@ export class GenerativeAudioEngine {
       if (this.onRnboStatusChange) this.onRnboStatusChange("wasm");
       return true;
     }
-    const loaded = await loadRnboDevice(this.ctx, "./rnbo/patch.export.json", (tag, val) => {
+    const loaded = await loadRnboDevice(this.ctx, "./rnbo/manifest.json", (tag, val) => {
       if (tag in this.rnboOutports) {
         this.rnboOutports[tag] = Math.max(0, Math.min(1, val));
       }

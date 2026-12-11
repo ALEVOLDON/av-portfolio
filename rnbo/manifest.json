@@ -1,0 +1,4 @@
+{
+  "wasmExport": false,
+  "patchUrl": "./rnbo/patch.export.json"
+}

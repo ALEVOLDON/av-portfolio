@@ -99,6 +99,16 @@ try {
   await desktop.waitForTimeout(250);
   await desktop.click("#chkBloom");
 
+  // Test RNBO AudioWorklet DSP track + live audio toggle
+  await desktop.selectOption("#trackSelect", "rnbo_wasm");
+  await desktop.click("#audioToggleBtn");
+  await desktop.waitForTimeout(450);
+  const rnboPanelHidden = await desktop.locator("#rnboPanel").evaluate((el) => el.classList.contains("hidden"));
+  assert.equal(rnboPanelHidden, false, "RNBO DSP panel should be visible when rnbo_wasm track is selected");
+  const rnboBadgeText = (await desktop.locator("#rnboModeBadge").textContent())?.trim();
+  assert.equal(rnboBadgeText, "WORKLET DSP", `Expected WORKLET DSP badge, got "${rnboBadgeText}"`);
+  await desktop.click("#audioToggleBtn");
+
   // --- 2. Mobile (390x844) ---
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
   mobile.on("console", (msg) => {
