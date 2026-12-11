@@ -18,6 +18,14 @@ const dockCollapseBtn = document.getElementById("dockCollapseBtn");
 const dockBody = document.getElementById("dockBody");
 const sceneSelect = document.getElementById("sceneSelect");
 const trackSelect = document.getElementById("trackSelect");
+const rnboPanel = document.getElementById("rnboPanel");
+const rnboModeBadge = document.getElementById("rnboModeBadge");
+const slRnboFreq = document.getElementById("slRnboFreq");
+const slRnboCutoff = document.getElementById("slRnboCutoff");
+const slRnboGain = document.getElementById("slRnboGain");
+const valRnboFreq = document.getElementById("valRnboFreq");
+const valRnboCutoff = document.getElementById("valRnboCutoff");
+const valRnboGain = document.getElementById("valRnboGain");
 
 const slWaveFreq = document.getElementById("slWaveFreq");
 const slTwist = document.getElementById("slTwist");
@@ -63,6 +71,7 @@ function selectPreset(key) {
     if (trackSelect && trackSelect.value !== PRESETS[key].track) {
       trackSelect.value = PRESETS[key].track;
     }
+    syncRnboPanelVisibility(PRESETS[key].track);
   }
   syncSlidersFromParams();
 
@@ -165,6 +174,16 @@ if (dockHeader) {
   });
 }
 
+function syncRnboPanelVisibility(trackId) {
+  if (!rnboPanel) return;
+  rnboPanel.classList.toggle("hidden", trackId !== "rnbo_wasm");
+}
+
+audio.onRnboStatusChange = (status) => {
+  if (!rnboModeBadge) return;
+  rnboModeBadge.textContent = status === "wasm" ? "WASM LIVE" : "DSP MIRROR";
+};
+
 // Scene dropdown selector
 if (sceneSelect) {
   sceneSelect.addEventListener("change", () => selectPreset(sceneSelect.value));
@@ -172,7 +191,34 @@ if (sceneSelect) {
 
 // Melody / track dropdown selector
 if (trackSelect) {
-  trackSelect.addEventListener("change", () => audio.setTrack(trackSelect.value));
+  trackSelect.addEventListener("change", () => {
+    audio.setTrack(trackSelect.value);
+    syncRnboPanelVisibility(trackSelect.value);
+  });
+}
+
+if (slRnboFreq) {
+  slRnboFreq.addEventListener("input", () => {
+    const v = parseFloat(slRnboFreq.value);
+    valRnboFreq.textContent = String(v);
+    audio.setRnboParam("base_freq", v);
+  });
+}
+
+if (slRnboCutoff) {
+  slRnboCutoff.addEventListener("input", () => {
+    const v = parseFloat(slRnboCutoff.value);
+    valRnboCutoff.textContent = String(v);
+    audio.setRnboParam("cutoff", v);
+  });
+}
+
+if (slRnboGain) {
+  slRnboGain.addEventListener("input", () => {
+    const v = parseFloat(slRnboGain.value);
+    valRnboGain.textContent = v.toFixed(2);
+    audio.setRnboParam("gain", v);
+  });
 }
 
 // Preset buttons
@@ -198,6 +244,13 @@ document.querySelectorAll(".filter-btn").forEach((btn) => {
 document.querySelectorAll("[data-load-preset]").forEach((btn) => {
   btn.addEventListener("click", () => {
     selectPreset(btn.dataset.loadPreset);
+    if (btn.dataset.loadTrack) {
+      audio.setTrack(btn.dataset.loadTrack);
+      if (trackSelect) trackSelect.value = btn.dataset.loadTrack;
+      syncRnboPanelVisibility(btn.dataset.loadTrack);
+    } else if (trackSelect) {
+      syncRnboPanelVisibility(trackSelect.value);
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 });

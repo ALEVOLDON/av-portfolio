@@ -80,6 +80,15 @@ export const TRACKS = {
     bassPattern: [38, 38, 39, 38, 45, 38, 44, 39, 38, 50, 38, 39, 43, 41, 39, 38],
     leadPattern: [62, 0, 63, 69, 0, 62, 70, 0, 65, 63, 0, 62, 69, 63, 62, 0],
   },
+  rnbo_wasm: {
+    id: "rnbo_wasm",
+    padNotes: [33, 40], // A1 (55 Hz), E2
+    padCutoff: 420,
+    delayL: 0.18, // 7938 samples @ 44.1kHz
+    delayR: 0.27, // 11907 samples @ 44.1kHz
+    bassPattern: [33],
+    leadPattern: [40],
+  },
 };
 
 export class GenerativeAudioEngine {
@@ -111,10 +120,19 @@ export class GenerativeAudioEngine {
     this.smoothSub = 0;
     this.smoothFm = 0;
 
-    // Optional Cycling '74 RNBO WebAssembly device
+    // Optional Cycling '74 RNBO WebAssembly device + DSP mirror state (rnbo_av_synth.rnbopat)
     this.rnboDevice = null;
-    this.rnboParams = null;
+    this.rnboSetParam = null;
     this.rnboMode = false;
+    this.rnboSource = "off"; // "off" | "wasm" | "mirror"
+    this.rnboParams = {
+      base_freq: 55,
+      cutoff: 420,
+      rate: 2.0,
+      gain: 0.35,
+    };
+    this.rnboOutports = { amp: 0, low: 0, high: 0, pulse: 0 };
+    this.onRnboStatusChange = null;
   }
 
   _initContext() {
@@ -231,22 +249,71 @@ export class GenerativeAudioEngine {
     this._initContext();
     if (this.rnboDevice) {
       this.rnboMode = true;
+      this.rnboSource = "wasm";
       this.rnboDevice.node.connect(this.subBus);
       this.rnboDevice.node.connect(this.fmBus);
+      this._syncAllRnboParams();
+      if (this.onRnboStatusChange) this.onRnboStatusChange("wasm");
       return true;
     }
-    const loaded = await loadRnboDevice(this.ctx);
-    if (!loaded) return false;
+    const loaded = await loadRnboDevice(this.ctx, "./rnbo/patch.export.json", (tag, val) => {
+      if (tag in this.rnboOutports) {
+        this.rnboOutports[tag] = Math.max(0, Math.min(1, val));
+      }
+    });
+    if (!loaded) {
+      // Fallback to faithful Web Audio mirror of rnbo_av_synth.rnbopat until patch.export.json is exported
+      this.rnboMode = false;
+      this.rnboSource = "mirror";
+      this._applyRnboMirrorDrone();
+      if (this.onRnboStatusChange) this.onRnboStatusChange("mirror");
+      return false;
+    }
     this.rnboDevice = loaded.device;
-    this.rnboParams = loaded.parameters;
+    this.rnboSetParam = loaded.setParam;
     this.rnboDevice.node.connect(this.subBus);
     this.rnboDevice.node.connect(this.fmBus);
     this.rnboMode = true;
+    this.rnboSource = "wasm";
+    this._syncAllRnboParams();
+    if (this.onRnboStatusChange) this.onRnboStatusChange("wasm");
     return true;
+  }
+
+  _syncAllRnboParams() {
+    if (!this.rnboSetParam) return;
+    for (const [k, v] of Object.entries(this.rnboParams)) {
+      this.rnboSetParam(k, v);
+    }
+  }
+
+  _applyRnboMirrorDrone() {
+    if (!this.ctx || !this.padOsc1 || !this.padOsc2) return;
+    const now = this.ctx.currentTime;
+    const f = this.rnboParams.base_freq;
+    this.padOsc1.frequency.setTargetAtTime(f, now, 0.12);
+    this.padOsc2.frequency.setTargetAtTime(f + 0.35, now, 0.12);
+    this.padFilter.frequency.setTargetAtTime(this.rnboParams.cutoff, now, 0.12);
+    this.delayL.delayTime.setTargetAtTime(0.18, now, 0.1);
+    this.delayR.delayTime.setTargetAtTime(0.27, now, 0.1);
+  }
+
+  setRnboParam(name, value) {
+    if (!(name in this.rnboParams)) return;
+    this.rnboParams[name] = Number(value);
+    if (this.rnboMode && this.rnboSetParam) {
+      this.rnboSetParam(name, this.rnboParams[name]);
+    } else if (this.currentTrack === "rnbo_wasm") {
+      this._applyRnboMirrorDrone();
+      if (name === "rate") {
+        this.setTempo(Math.round(1000 / Math.max(0.25, this.rnboParams.rate)));
+      }
+    }
   }
 
   disableRnbo() {
     this.rnboMode = false;
+    this.rnboSource = "off";
     if (this.rnboDevice) {
       try {
         this.rnboDevice.node.disconnect();
@@ -254,17 +321,14 @@ export class GenerativeAudioEngine {
         // already disconnected
       }
     }
+    if (this.onRnboStatusChange) this.onRnboStatusChange("off");
   }
 
   setTrack(trackId) {
     if (trackId === "rnbo_wasm") {
       this.currentTrack = "rnbo_wasm";
-      this.enableRnbo().then((ok) => {
-        if (!ok) {
-          this.rnboMode = false;
-          this.currentTrack = "crystal_fm";
-        }
-      });
+      this.stepIndex = 0;
+      this.enableRnbo();
       return;
     }
     this.disableRnbo();
@@ -424,6 +488,18 @@ export class GenerativeAudioEngine {
       if (lead) {
         this._playFmPluck(mtof(lead), now, { ratio: 3.5, modAmt: 220, dur: 0.16, gainAmt: 0.26, attack: 0.005 });
       }
+    } else if (track.id === "rnbo_wasm") {
+      // Faithful Web Audio mirror of rnbo_av_synth.rnbopat (base_freq * 1.5 harmonic pulse + sub drone)
+      const f = this.rnboParams.base_freq;
+      const g = Math.max(0.05, this.rnboParams.gain);
+      this._playSub(f, now, 0.55, g * 0.85, "sine");
+      this._playFmPluck(f * 1.5, now, {
+        ratio: 2.0,
+        modAmt: Math.min(260, this.rnboParams.cutoff * 0.12),
+        dur: 0.32,
+        gainAmt: g * 0.72,
+        attack: 0.01,
+      });
     }
   }
 
@@ -464,6 +540,11 @@ export class GenerativeAudioEngine {
 
   setTempo(ms) {
     this.tempoMs = Math.max(90, Math.min(600, ms));
+    if (this.rnboMode && this.rnboSetParam) {
+      const hz = Math.max(0.25, Math.min(12, 1000 / this.tempoMs));
+      this.rnboParams.rate = hz;
+      this.rnboSetParam("rate", hz);
+    }
     if (this.running) {
       this._scheduleLoop();
     }
@@ -488,8 +569,12 @@ export class GenerativeAudioEngine {
       this._waveBuf.fill(0);
       return { sub: this.smoothSub, fm: this.smoothFm, spectrum: this._specBuf, waveform: this._waveBuf };
     }
-    const rawSub = Math.tanh(this._rms(this.subAnalyser, this._subBuf) * 2.5);
-    const rawFm = Math.tanh(this._rms(this.fmAnalyser, this._fmBuf) * 2.8);
+    const rawSub = this.rnboMode
+      ? Math.tanh(this.rnboOutports.low * 2.2 + this._rms(this.subAnalyser, this._subBuf) * 1.4)
+      : Math.tanh(this._rms(this.subAnalyser, this._subBuf) * 2.5);
+    const rawFm = this.rnboMode
+      ? Math.tanh(this.rnboOutports.high * 2.4 + this.rnboOutports.pulse * 0.8)
+      : Math.tanh(this._rms(this.fmAnalyser, this._fmBuf) * 2.8);
 
     const subAlpha = 1 - Math.exp(-safeDt * (rawSub > this.smoothSub ? 6.0 : 2.8));
     const fmAlpha = 1 - Math.exp(-safeDt * (rawFm > this.smoothFm ? 7.0 : 3.2));

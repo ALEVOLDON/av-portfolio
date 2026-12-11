@@ -476,6 +476,41 @@ body {
   font-weight: 600;
 }
 
+.rnbo-panel {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+
+.rnbo-panel.hidden {
+  display: none;
+}
+
+.rnbo-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rnbo-status-label {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.rnbo-badge {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  padding: 2px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--titanium);
+}
+
 /* Custom Precision Hardware Faders */
 .slider-row {
   margin-bottom: 9px;

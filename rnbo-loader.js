@@ -1,12 +1,14 @@
 /**
- * Cycling '74 RNBO WebAssembly (WASM) drop-in loader.
+ * Cycling '74 RNBO WebAssembly (WASM) drop-in loader tailored for `rnbo_av_synth.rnbopat`.
  *
- * How to use:
- * 1. In Max 9, export your RNBO patch via: Export Target -> Web Export.
- * 2. Place `patch.export.json` (and optional `dependencies.json`) into `./rnbo/`.
- * 3. When present, `loadRnboDevice()` dynamically loads the matching `@rnbo/js` runtime,
- *    creates the RNBO AudioWorklet device, and connects it into the portfolio's audio buses
- *    so all 3D GPU visuals and SCOPE~ react to your genuine Max DSP.
+ * Parameters inside rnbo_av_synth.rnbopat:
+ * - base_freq (30..120 Hz, default 55)
+ * - cutoff    (80..4000 Hz, default 420)
+ * - rate      (0.25..12 Hz, default 2.0)
+ * - gain      (0..1, default 0.35)
+ *
+ * Outports (60 Hz modulation bus):
+ * - amp, low, high, pulse
  */
 
 function loadScript(src) {
@@ -27,9 +29,14 @@ function loadScript(src) {
 
 /**
  * Checks if `./rnbo/patch.export.json` exists and instantiates an RNBO device.
- * Returns `{ device, parameters }` or `null` if no RNBO export is present.
+ * Subscribes to `amp`, `low`, `high`, `pulse` outports via `onOutport(tag, value)`.
+ * Returns `{ device, parameters, setParam }` or `null` if no RNBO export is present.
  */
-export async function loadRnboDevice(audioContext, patchUrl = "./rnbo/patch.export.json") {
+export async function loadRnboDevice(
+  audioContext,
+  patchUrl = "./rnbo/patch.export.json",
+  onOutport = null
+) {
   let response;
   try {
     response = await fetch(patchUrl, { cache: "no-store" });
@@ -53,7 +60,28 @@ export async function loadRnboDevice(audioContext, patchUrl = "./rnbo/patch.expo
   const parameters = new Map();
   device.parameters.forEach((param) => {
     parameters.set(param.id, param);
+    if (param.name && !parameters.has(param.name)) {
+      parameters.set(param.name, param);
+    }
   });
 
-  return { device, parameters };
+  if (typeof onOutport === "function" && device.messageEvent) {
+    device.messageEvent.subscribe((ev) => {
+      const val = Array.isArray(ev.payload) ? Number(ev.payload[0]) : Number(ev.payload);
+      if (Number.isFinite(val)) {
+        onOutport(ev.tag, val);
+      }
+    });
+  }
+
+  function setParam(id, value) {
+    const p = parameters.get(id);
+    if (!p) return false;
+    const min = typeof p.min === "number" ? p.min : -Infinity;
+    const max = typeof p.max === "number" ? p.max : Infinity;
+    p.value = Math.max(min, Math.min(max, Number(value)));
+    return true;
+  }
+
+  return { device, parameters, setParam };
 }

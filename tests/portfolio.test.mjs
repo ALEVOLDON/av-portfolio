@@ -61,7 +61,7 @@ test("every preset referenced in HTML exists in PRESETS and maps to a valid audi
 
 test("every .maxpat download link resolves to a valid JSON Max 9 patch", () => {
   const links = [...html.matchAll(/href="(\.\/patches\/[^"]+\.maxpat)"/g)].map((m) => m[1]);
-  assert.equal(links.length, 15, `Expected 15 .maxpat links, found ${links.length}`);
+  assert.equal(links.length, 16, `Expected 16 .maxpat links, found ${links.length}`);
 
   for (const rel of links) {
     const full = path.join(ROOT, rel);
@@ -100,6 +100,7 @@ test("Vite production build succeeds, strips CDN importmap, and copies patches/ 
   assert.doesNotMatch(distHtml, /<script type="importmap">/, "Production dist/index.html should not keep CDN importmap");
 
   const distPatches = fs.readdirSync(path.join(ROOT, "dist", "patches")).filter((f) => f.endsWith(".maxpat"));
-  assert.equal(distPatches.length, 15, `Expected 15 patches in dist/patches, found ${distPatches.length}`);
+  assert.equal(distPatches.length, 16, `Expected 16 patches in dist/patches, found ${distPatches.length}`);
+  assert.ok(fs.existsSync(path.join(ROOT, "dist", "patches", "rnbo_av_synth.rnbopat")));
   assert.ok(fs.existsSync(path.join(ROOT, "dist", "rnbo", "README.md")));
 });
