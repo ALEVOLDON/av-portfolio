@@ -8,6 +8,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
+  <!-- Fallback importmap for direct static servers (Live Server / python -m http.server); stripped automatically by Vite builds -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <!-- Top Architectural Rail -->
@@ -70,7 +79,7 @@
       <div class="dock-body" id="dockBody">
         <div class="dock-section">
           <div class="section-label" data-i18n="dockActiveScene">Активная сцена (16 патчей)</div>
-          <select id="sceneSelect" class="scene-select" aria-label="Выбор 3D-сцены">
+          <select id="sceneSelect" class="scene-select" aria-label="Выбор 3D-сцены" data-i18n-aria="ariaSceneSelect">
             <optgroup label="Geometry &amp; Sculptures" data-i18n-label="optGroupGeometry">
               <option value="cyber_crystal" selected>01 · Cyber Crystal Sculpture</option>
               <option value="neon_torus">02 · Neon Torus Resonance</option>
@@ -107,7 +116,7 @@
 
         <div class="dock-section">
           <div class="section-label" data-i18n="dockMelody">Мелодия / синтезатор</div>
-          <select id="trackSelect" class="scene-select" aria-label="Выбор мелодии">
+          <select id="trackSelect" class="scene-select" aria-label="Выбор мелодии" data-i18n-aria="ariaTrackSelect">
             <option value="crystal_fm" data-i18n="trackCrystalFm" selected>Crystal FM (D Dorian)</option>
             <option value="kinetic_arp" data-i18n="trackKineticArp">Kinetic Synthwave (C Minor)</option>
             <option value="obsidian_dub" data-i18n="trackObsidianDub">Obsidian Deep Dub (F Minor)</option>
@@ -169,7 +178,7 @@
         </p>
       </div>
 
-      <div class="filter-bar" id="filterBar" role="tablist" aria-label="Фильтр проектов">
+      <div class="filter-bar" id="filterBar" role="tablist" aria-label="Фильтр проектов" data-i18n-aria="ariaFilterBar">
         <button class="filter-btn active" data-filter="all" data-i18n="filterAll" type="button">Все [15]</button>
         <button class="filter-btn" data-filter="geometry" data-i18n="filterGeometry" type="button">Geometry [07]</button>
         <button class="filter-btn" data-filter="swarm" data-i18n="filterSwarm" type="button">Swarms [04]</button>

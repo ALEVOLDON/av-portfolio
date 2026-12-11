@@ -21,6 +21,21 @@ function copyStaticDirs(dirs) {
   };
 }
 
+/**
+ * Strips the CDN fallback importmap when Vite bundles Three.js locally.
+ */
+function stripFallbackImportMap() {
+  return {
+    name: "strip-fallback-importmap",
+    transformIndexHtml(html) {
+      return html.replace(
+        /\s*<!-- Fallback importmap[\s\S]*?<script type="importmap">[\s\S]*?<\/script>/m,
+        ""
+      );
+    },
+  };
+}
+
 export default defineConfig({
   base: "./",
   server: {
@@ -32,5 +47,5 @@ export default defineConfig({
     outDir: "dist",
     sourcemap: false,
   },
-  plugins: [copyStaticDirs(["patches", "rnbo"])],
+  plugins: [stripFallbackImportMap(), copyStaticDirs(["patches", "rnbo"])],
 });

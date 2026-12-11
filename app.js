@@ -110,6 +110,11 @@ function applyLanguage(lang) {
     if (dict[key] !== undefined) el.setAttribute("label", dict[key]);
   });
 
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+    const key = el.dataset.i18nAria;
+    if (dict[key] !== undefined) el.setAttribute("aria-label", dict[key]);
+  });
+
   dockCollapseBtn.title = dict.dockCollapseTitle;
   updateAudioLabels();
 
