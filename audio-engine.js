@@ -27,8 +27,8 @@ export class GenerativeAudioEngine {
     this.fmAnalyser = null;
     this.masterAnalyser = null;
 
-    this._subBuf = new Float32Array(256);
-    this._fmBuf = new Float32Array(256);
+    this._subBuf = new Float32Array(1024);
+    this._fmBuf = new Float32Array(1024);
     this._specBuf = new Uint8Array(64);
 
     this.padNodes = [];
@@ -60,11 +60,11 @@ export class GenerativeAudioEngine {
     comp.connect(this.masterAnalyser);
     this.masterAnalyser.connect(this.ctx.destination);
 
-    // Sub-Bass bus + analyser
+    // Sub-Bass bus + analyser (1024 samples ~= 21 ms, spans full sub-bass cycle to prevent RMS flicker)
     this.subBus = this.ctx.createGain();
     this.subBus.gain.value = 0.72;
     this.subAnalyser = this.ctx.createAnalyser();
-    this.subAnalyser.fftSize = 256;
+    this.subAnalyser.fftSize = 1024;
     this.subBus.connect(this.subAnalyser);
     this.subAnalyser.connect(this.masterGain);
 
@@ -72,7 +72,7 @@ export class GenerativeAudioEngine {
     this.fmBus = this.ctx.createGain();
     this.fmBus.gain.value = 0.55;
     this.fmAnalyser = this.ctx.createAnalyser();
-    this.fmAnalyser.fftSize = 256;
+    this.fmAnalyser.fftSize = 1024;
     this.fmBus.connect(this.fmAnalyser);
     this.fmAnalyser.connect(this.masterGain);
 
@@ -239,20 +239,24 @@ export class GenerativeAudioEngine {
     return Math.sqrt(sum / buf.length);
   }
 
-  getLevels() {
+  getLevels(dt = 1 / 60) {
+    const safeDt = Math.min(0.05, Math.max(0.001, dt));
     if (!this.running || !this.subAnalyser) {
-      // Gentle idle breathing even before audio is started
-      this.smoothSub *= 0.92;
-      this.smoothFm *= 0.92;
+      // Gentle idle fade-out when audio is stopped
+      const decay = Math.exp(-safeDt * 4.5);
+      this.smoothSub *= decay;
+      this.smoothFm *= decay;
       this._specBuf.fill(0);
       return { sub: this.smoothSub, fm: this.smoothFm, spectrum: this._specBuf };
     }
-    const rawSub = Math.min(1, this._rms(this.subAnalyser, this._subBuf) * 3.8);
-    const rawFm = Math.min(1, this._rms(this.fmAnalyser, this._fmBuf) * 5.0);
+    const rawSub = Math.tanh(this._rms(this.subAnalyser, this._subBuf) * 2.8);
+    const rawFm = Math.tanh(this._rms(this.fmAnalyser, this._fmBuf) * 3.2);
 
-    // Smooth attack/release (like Max's slide)
-    this.smoothSub += (rawSub - this.smoothSub) * (rawSub > this.smoothSub ? 0.35 : 0.12);
-    this.smoothFm += (rawFm - this.smoothFm) * (rawFm > this.smoothFm ? 0.45 : 0.14);
+    // Frame-rate-independent liquid smoothing (prevents frame-to-frame twitching)
+    const subAlpha = 1 - Math.exp(-safeDt * (rawSub > this.smoothSub ? 7.5 : 3.2));
+    const fmAlpha = 1 - Math.exp(-safeDt * (rawFm > this.smoothFm ? 9.0 : 3.6));
+    this.smoothSub += (rawSub - this.smoothSub) * subAlpha;
+    this.smoothFm += (rawFm - this.smoothFm) * fmAlpha;
 
     this.masterAnalyser.getByteFrequencyData(this._specBuf);
     return { sub: this.smoothSub, fm: this.smoothFm, spectrum: this._specBuf };

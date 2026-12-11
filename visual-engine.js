@@ -365,6 +365,14 @@ export class JitterWebVisualEngine {
     this.canvas = canvas;
     this.currentPresetKey = "cyber_crystal";
     this.params = { ...PRESETS.cyber_crystal };
+    this.smoothParams = {
+      waveFreq: this.params.waveFreq,
+      twist: this.params.twist,
+      dimples: this.params.dimples,
+      roughness: this.params.roughness,
+      metalness: this.params.metalness,
+      speed: this.params.speed,
+    };
     this.targetColor = new THREE.Color(this.params.color);
     this.targetEmissive = new THREE.Color(this.params.emissive);
     this.targetWireColor = new THREE.Color(this.params.wireColor);
@@ -868,12 +876,13 @@ export class JitterWebVisualEngine {
     const arr = posAttr.array;
     const base = this.basePositions;
     const norm = this.baseNormals;
+    const sp = this.smoothParams;
 
-    const waveAmp = 0.075 + sub * 0.28;
-    const waveFreq = this.params.waveFreq;
-    const dimpleAmt = this.params.dimples * (0.35 + fm * 2.2);
-    const twistAngle = this.params.twist + fm * 0.45;
-    const t = this.time * 2.2;
+    const waveAmp = 0.075 + sub * 0.22;
+    const waveFreq = sp.waveFreq;
+    const dimpleAmt = sp.dimples * (0.45 + fm * 1.15);
+    const twistAngle = sp.twist + fm * 0.22;
+    const t = this.time * 1.85;
 
     for (let i = 0; i < arr.length; i += 3) {
       const bx = base[i];
@@ -913,22 +922,35 @@ export class JitterWebVisualEngine {
   }
 
   update(dt, audioLevels) {
-    this.time += dt * this.params.speed;
+    const safeDt = Math.min(0.033, Math.max(0.001, dt));
+    const lerpFast = 1 - Math.exp(-safeDt * 6.0);
+    const lerpParam = 1 - Math.exp(-safeDt * 5.0);
+
+    // Smoothly interpolate parameters so preset switches & slider drags never snap
+    const sp = this.smoothParams;
+    sp.waveFreq += (this.params.waveFreq - sp.waveFreq) * lerpParam;
+    sp.twist += (this.params.twist - sp.twist) * lerpParam;
+    sp.dimples += (this.params.dimples - sp.dimples) * lerpParam;
+    sp.roughness += (this.params.roughness - sp.roughness) * lerpParam;
+    sp.metalness += (this.params.metalness - sp.metalness) * lerpParam;
+    sp.speed += (this.params.speed - sp.speed) * lerpParam;
+
+    this.time += safeDt * sp.speed;
     const { sub, fm } = audioLevels;
 
     // Smooth material transitions
-    this.mainMat.color.lerp(this.targetColor, 0.08);
-    this.mainMat.emissive.lerp(this.targetEmissive, 0.08);
-    this.wireMat.color.lerp(this.targetWireColor, 0.08);
-    this.mainMat.roughness += (this.params.roughness - this.mainMat.roughness) * 0.1;
-    this.mainMat.metalness += (this.params.metalness - this.mainMat.metalness) * 0.1;
-    this.mainMat.emissiveIntensity = 0.45 + sub * 1.45;
+    this.mainMat.color.lerp(this.targetColor, lerpFast);
+    this.mainMat.emissive.lerp(this.targetEmissive, lerpFast);
+    this.wireMat.color.lerp(this.targetWireColor, lerpFast);
+    this.mainMat.roughness = sp.roughness;
+    this.mainMat.metalness = sp.metalness;
+    this.mainMat.emissiveIntensity = 0.45 + sub * 1.15;
     this.wireMat.visible = this.params.wireframe;
     if (this.wireMesh) this.wireMesh.visible = this.params.wireframe;
-    this.wireMat.opacity = 0.18 + fm * 0.42;
+    this.wireMat.opacity = 0.18 + fm * 0.32;
 
     this.pulseLight.color.copy(this.mainMat.color);
-    this.pulseLight.intensity = 1.1 + sub * 3.2;
+    this.pulseLight.intensity = 1.1 + sub * 2.4;
 
     const mode = this.activeMode;
 
@@ -938,19 +960,19 @@ export class JitterWebVisualEngine {
       this._deformMainMesh(sub, fm);
       if (this.swarmMesh) {
         const { count } = this.swarmMeta;
-        const t = this.time * 1.3;
-        const freq = this.params.waveFreq;
-        const twist = this.params.twist;
-        this.swarmMat.roughness = this.params.roughness;
+        const t = this.time * 1.15;
+        const freq = sp.waveFreq;
+        const twist = sp.twist;
+        this.swarmMat.roughness = sp.roughness;
         this.swarmMat.wireframe = this.params.wireframe;
         for (let i = 0; i < count; i++) {
-          const ang = (i / count) * Math.PI * 2 + t * 0.45;
+          const ang = (i / count) * Math.PI * 2 + t * 0.42;
           const ring = i % 2 === 0 ? 1.45 : 1.72;
-          const r = ring + Math.sin(ang * freq + t) * (0.12 + sub * 0.35);
-          const y = Math.cos(ang * 3.0 + t * 1.2) * (0.35 + this.params.dimples * 1.8);
+          const r = ring + Math.sin(ang * freq + t) * (0.12 + sub * 0.25);
+          const y = Math.cos(ang * 3.0 + t * 1.1) * (0.35 + sp.dimples * 1.6);
           this._dummy.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
           this._dummy.rotation.set(t + i * 0.1, ang + twist, t * 0.7);
-          const s = 0.7 + fm * 1.2 + Math.sin(t * 2 + i) * 0.2;
+          const s = 0.72 + fm * 0.75 + Math.sin(t * 2 + i) * 0.16;
           this._dummy.scale.setScalar(s);
           this._dummy.updateMatrix();
           this.swarmMesh.setMatrixAt(i, this._dummy.matrix);
@@ -962,11 +984,11 @@ export class JitterWebVisualEngine {
       const arr = posAttr.array;
       const base = this.pointCloudBase;
       const norm = this.pointCloudNorm;
-      const waveAmp = 0.08 + sub * 0.32;
-      const freq = this.params.waveFreq;
-      const dimpleAmt = this.params.dimples * (0.4 + fm * 2.0);
-      const twistAngle = this.params.twist + fm * 0.5;
-      const t = this.time * 2.0;
+      const waveAmp = 0.08 + sub * 0.24;
+      const freq = sp.waveFreq;
+      const dimpleAmt = sp.dimples * (0.45 + fm * 1.1);
+      const twistAngle = sp.twist + fm * 0.25;
+      const t = this.time * 1.75;
 
       for (let i = 0; i < arr.length; i += 3) {
         const bx = base[i];
@@ -992,20 +1014,20 @@ export class JitterWebVisualEngine {
         arr[i + 2] = z;
       }
       posAttr.needsUpdate = true;
-      this.pointCloud.material.size = this.params.wireframe ? 0.032 + fm * 0.025 : 0.052 + fm * 0.03;
+      this.pointCloud.material.size = this.params.wireframe ? 0.032 + fm * 0.018 : 0.052 + fm * 0.022;
     } else if (mode === "swarm" && this.swarmMesh) {
       const { grid, hasCore } = this.swarmMeta;
       if (hasCore) this._deformMainMesh(sub, fm);
-      this.swarmMat.roughness = this.params.roughness;
+      this.swarmMat.roughness = sp.roughness;
       this.swarmMat.wireframe = this.params.wireframe;
-      this.swarmMat.emissiveIntensity = 0.45 + sub * 1.1;
+      this.swarmMat.emissiveIntensity = 0.45 + sub * 0.9;
 
       const spacing = 2.65 / grid;
       const half = ((grid - 1) * spacing) / 2;
-      const t = this.time * 1.65;
-      const freq = this.params.waveFreq * 0.7;
-      const twist = this.params.twist;
-      const amp = 0.25 + this.params.dimples * 2.2 + sub * 0.75;
+      const t = this.time * 1.45;
+      const freq = sp.waveFreq * 0.7;
+      const twist = sp.twist;
+      const amp = 0.25 + sp.dimples * 2.0 + sub * 0.55;
 
       let idx = 0;
       for (let gx = 0; gx < grid; gx++) {
@@ -1032,8 +1054,8 @@ export class JitterWebVisualEngine {
 
           this._dummy.position.set(rx, y, rz);
           this._dummy.rotation.set(n + t * 0.4, a, n * 0.8);
-          const sc = 0.55 + Math.abs(n) * 0.65 + fm * 0.75;
-          this._dummy.scale.set(sc, sc * (1.0 + sub * 1.2), sc);
+          const sc = 0.55 + Math.abs(n) * 0.6 + fm * 0.45;
+          this._dummy.scale.set(sc, sc * (1.0 + sub * 0.85), sc);
           this._dummy.updateMatrix();
           this.swarmMesh.setMatrixAt(idx++, this._dummy.matrix);
         }
@@ -1043,14 +1065,14 @@ export class JitterWebVisualEngine {
       const posAttr = this.terrainMesh.geometry.attributes.position;
       const arr = posAttr.array;
       const base = this.terrainBase;
-      const t = this.time * 1.8;
-      const freq = this.params.waveFreq * 0.9;
-      const amp = 0.16 + this.params.dimples * 1.4 + sub * 0.45;
-      const ridge = this.params.twist * 0.18;
+      const t = this.time * 1.55;
+      const freq = sp.waveFreq * 0.9;
+      const amp = 0.16 + sp.dimples * 1.3 + sub * 0.35;
+      const ridge = sp.twist * 0.18;
 
       this.terrainMat.wireframe = this.params.wireframe;
-      this.terrainMat.roughness = this.params.roughness;
-      this.terrainMat.emissiveIntensity = 0.65 + fm * 1.2;
+      this.terrainMat.roughness = sp.roughness;
+      this.terrainMat.emissiveIntensity = 0.65 + fm * 0.95;
 
       for (let i = 0; i < arr.length; i += 3) {
         const bx = base[i];
@@ -1065,29 +1087,29 @@ export class JitterWebVisualEngine {
       posAttr.needsUpdate = true;
       this.terrainMesh.geometry.computeVertexNormals();
     } else if (mode === "vsynth" && this.vsynthMat) {
-      this.vsynthMat.uniforms.uTime.value = this.time * 1.4;
-      this.vsynthMat.uniforms.uWaveFreq.value = this.params.waveFreq;
-      this.vsynthMat.uniforms.uTwist.value = this.params.twist;
-      this.vsynthMat.uniforms.uDimples.value = this.params.dimples;
+      this.vsynthMat.uniforms.uTime.value = this.time * 1.25;
+      this.vsynthMat.uniforms.uWaveFreq.value = sp.waveFreq;
+      this.vsynthMat.uniforms.uTwist.value = sp.twist;
+      this.vsynthMat.uniforms.uDimples.value = sp.dimples;
       this.vsynthMat.uniforms.uSub.value = sub;
       this.vsynthMat.uniforms.uFm.value = fm;
       this.vsynthMat.wireframe = this.params.wireframe;
     } else if (mode === "obsidian") {
       this._deformMainMesh(sub, fm);
       if (this.obsidianInner) {
-        this.obsidianInner.rotation.x += dt * 0.6;
-        this.obsidianInner.rotation.y -= dt * 0.9;
-        this.obsidianInner.scale.setScalar(0.9 + sub * 0.35);
+        this.obsidianInner.rotation.x += safeDt * 0.55;
+        this.obsidianInner.rotation.y -= safeDt * 0.8;
+        this.obsidianInner.scale.setScalar(0.9 + sub * 0.25);
       }
       if (this.obsidianDust) {
-        this.obsidianDust.rotation.z += dt * 0.25;
-        this.obsidianDust.rotation.y -= dt * 0.18;
+        this.obsidianDust.rotation.z += safeDt * 0.22;
+        this.obsidianDust.rotation.y -= safeDt * 0.16;
       }
     } else if (mode === "particles" && this.pfPoints) {
       const posAttr = this.pfPoints.geometry.attributes.position;
       const pos = this.pfPos;
       const vel = this.pfVel;
-      const t = this.time * 1.1;
+      const t = this.time * 0.95;
 
       // 3 orbital attractors
       const a0x = Math.cos(t) * 1.05;
@@ -1102,10 +1124,11 @@ export class JitterWebVisualEngine {
       const a2y = Math.sin(t * 0.7 + 1.4) * 0.9;
       const a2z = Math.cos(t * 1.2 + 4.2) * 1.05;
 
-      const attract = (0.7 + this.params.waveFreq * 0.22 + sub * 1.4) * dt;
-      const turb = (0.35 + this.params.dimples * 3.5 + fm * 1.6) * dt;
-      const swirl = (0.25 + this.params.twist * 0.5) * dt;
-      const step = Math.min(0.035, dt * (0.9 + this.params.speed * 0.5));
+      const attract = (0.65 + sp.waveFreq * 0.18 + sub * 0.9) * safeDt;
+      const turb = (0.28 + sp.dimples * 2.4 + fm * 0.9) * safeDt;
+      const swirl = (0.22 + sp.twist * 0.42) * safeDt;
+      const damping = Math.exp(-safeDt * 2.2);
+      const step = safeDt * (4.5 + sp.speed * 1.5);
 
       for (let i = 0; i < pos.length; i += 3) {
         const px = pos[i];
@@ -1120,32 +1143,27 @@ export class JitterWebVisualEngine {
         const dx = ax - px;
         const dy = ay - py;
         const dz = az - pz;
-        const d2 = dx * dx + dy * dy + dz * dz + 0.08;
+        const d2 = dx * dx + dy * dy + dz * dz + 0.12;
         const inv = 1.0 / Math.sqrt(d2);
 
-        // Attraction + short-range repulsion
-        const repulse = d2 < 0.16 ? -1.4 : 1.0;
-        vel[i] += dx * inv * attract * repulse - pz * swirl + Math.sin(py * 4.0 + t) * turb;
-        vel[i + 1] += dy * inv * attract * repulse + Math.cos(px * 4.0 - t) * turb;
-        vel[i + 2] += dz * inv * attract * repulse + px * swirl + Math.sin(px * 3.0 + t) * turb;
+        // Smooth continuous attraction + short-range repulsion (no hard threshold jitter)
+        const force = 1.0 - 0.24 / d2;
+        vel[i] = (vel[i] + dx * inv * attract * force - pz * swirl + Math.sin(py * 3.5 + t) * turb) * damping;
+        vel[i + 1] = (vel[i + 1] + dy * inv * attract * force + Math.cos(px * 3.5 - t) * turb) * damping;
+        vel[i + 2] = (vel[i + 2] + dz * inv * attract * force + px * swirl + Math.sin(px * 3.0 + t) * turb) * damping;
 
-        // Damping
-        vel[i] *= 0.965;
-        vel[i + 1] *= 0.965;
-        vel[i + 2] *= 0.965;
-
-        pos[i] += vel[i] * step * 6.0;
-        pos[i + 1] += vel[i + 1] * step * 6.0;
-        pos[i + 2] += vel[i + 2] * step * 6.0;
+        pos[i] += vel[i] * step;
+        pos[i + 1] += vel[i + 1] * step;
+        pos[i + 2] += vel[i + 2] * step;
       }
       posAttr.needsUpdate = true;
-      this.pfPoints.material.size = this.params.wireframe ? 0.044 + fm * 0.025 : 0.068 + fm * 0.03;
+      this.pfPoints.material.size = this.params.wireframe ? 0.044 + fm * 0.018 : 0.068 + fm * 0.022;
     }
 
     // Subtle scale pulse from sub-bass
-    const sc = 1.0 + sub * 0.08;
+    const sc = 1.0 + sub * 0.065;
     this.sculptureGroup.scale.setScalar(sc);
-    this.particles.rotation.y += dt * 0.03;
+    this.particles.rotation.y += safeDt * 0.03;
 
     this.controls.update();
     this.renderer.render(this.scene, this.camera);

@@ -237,7 +237,7 @@ function animate(now) {
     fpsTimer = 0;
   }
 
-  const levels = audio.getLevels();
+  const levels = audio.getLevels(dt);
   visual.update(dt, levels);
   drawSpectrum(levels.spectrum);
 }
